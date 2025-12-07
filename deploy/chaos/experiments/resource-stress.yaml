@@ -1,0 +1,375 @@
+# =============================================================================
+# SludgeAI Chaos Engineering - Resource Stress Experiments
+# CPU, Memory, IO Stress Testing
+# =============================================================================
+
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  name: prediction-cpu-stress
+  namespace: sludge-ai
+  labels:
+    chaos.type: cpu-stress
+spec:
+  engineState: 'active'
+  appinfo:
+    appns: 'sludge-ai'
+    applabel: 'app=prediction-service'
+    appkind: 'deployment'
+  chaosServiceAccount: litmus-admin
+  experiments:
+    - name: pod-cpu-hog
+      spec:
+        components:
+          env:
+            # CPU 코어 수
+            - name: CPU_CORES
+              value: '2'
+
+            # CPU 로드 (%)
+            - name: CPU_LOAD
+              value: '80'
+
+            # 지속 시간
+            - name: TOTAL_CHAOS_DURATION
+              value: '120'
+
+            # 대상 Pod 비율
+            - name: PODS_AFFECTED_PERC
+              value: '50'
+
+            # Container Runtime
+            - name: CONTAINER_RUNTIME
+              value: 'containerd'
+
+        probe:
+          # HPA 스케일아웃 테스트
+          - name: 'hpa-scale-probe'
+            type: 'k8sProbe'
+            mode: 'SOT'  # Start of Test
+            runProperties:
+              probeTimeout: 60
+              retry: 5
+              interval: 10
+            k8sProbe/inputs:
+              group: 'autoscaling'
+              version: 'v2'
+              resource: 'horizontalpodautoscalers'
+              namespace: 'sludge-ai'
+              fieldSelector: 'metadata.name=prediction-service-hpa'
+              operation: 'present'
+
+          # 응답 시간 체크
+          - name: 'response-time-probe'
+            type: 'promProbe'
+            mode: 'Continuous'
+            runProperties:
+              probeTimeout: 10
+              retry: 3
+              interval: 15
+            promProbe/inputs:
+              endpoint: 'http://prometheus:9090'
+              query: 'histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{service="prediction-service"}[1m]))'
+              comparator:
+                type: 'float'
+                criteria: '<'
+                value: '5.0'  # 5초 미만
+
+---
+# =============================================================================
+# Memory Stress
+# =============================================================================
+
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  name: ml-serving-memory-stress
+  namespace: sludge-ai
+  labels:
+    chaos.type: memory-stress
+spec:
+  engineState: 'active'
+  appinfo:
+    appns: 'sludge-ai'
+    applabel: 'app.kubernetes.io/component=ml-serving'
+    appkind: 'deployment'
+  chaosServiceAccount: litmus-admin
+  experiments:
+    - name: pod-memory-hog
+      spec:
+        components:
+          env:
+            # 메모리 사용량 (MB)
+            - name: MEMORY_CONSUMPTION
+              value: '1000'
+
+            # 지속 시간
+            - name: TOTAL_CHAOS_DURATION
+              value: '60'
+
+            # 대상 Pod 수
+            - name: PODS_AFFECTED_PERC
+              value: '30'
+
+            # 코어 수 (stress-ng workers)
+            - name: NUMBER_OF_WORKERS
+              value: '2'
+
+        probe:
+          # OOM 킬 모니터링
+          - name: 'oom-check-probe'
+            type: 'promProbe'
+            mode: 'Continuous'
+            runProperties:
+              probeTimeout: 10
+              retry: 3
+              interval: 10
+            promProbe/inputs:
+              endpoint: 'http://prometheus:9090'
+              query: 'increase(container_oom_events_total{namespace="sludge-ai"}[5m])'
+              comparator:
+                type: 'int'
+                criteria: '<'
+                value: '5'
+
+          # 추론 성공률
+          - name: 'inference-success-probe'
+            type: 'httpProbe'
+            mode: 'Continuous'
+            runProperties:
+              probeTimeout: 30
+              retry: 3
+              interval: 20
+            httpProbe/inputs:
+              url: 'http://lstm-serving:8501/v1/models/lstm:predict'
+              method:
+                post:
+                  body: '{"instances": [[1.0, 2.0, 3.0]]}'
+                  contentType: 'application/json'
+                  criteria: '=='
+                  responseCode: '200'
+
+---
+# =============================================================================
+# IO Stress
+# =============================================================================
+
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  name: database-io-stress
+  namespace: sludge-ai
+  labels:
+    chaos.type: io-stress
+spec:
+  engineState: 'active'
+  appinfo:
+    appns: 'sludge-ai'
+    applabel: 'app=timescaledb'
+    appkind: 'statefulset'
+  chaosServiceAccount: litmus-admin
+  experiments:
+    - name: pod-io-stress
+      spec:
+        components:
+          env:
+            # IO 워커 수
+            - name: NUMBER_OF_WORKERS
+              value: '4'
+
+            # 파일 시스템 사용량 (%)
+            - name: FILESYSTEM_UTILIZATION_PERCENTAGE
+              value: '80'
+
+            # 지속 시간
+            - name: TOTAL_CHAOS_DURATION
+              value: '120'
+
+            # 마운트 경로
+            - name: VOLUME_MOUNT_PATH
+              value: '/var/lib/postgresql/data'
+
+        probe:
+          # DB 응답 시간
+          - name: 'db-latency-probe'
+            type: 'cmdProbe'
+            mode: 'Continuous'
+            runProperties:
+              probeTimeout: 10
+              retry: 3
+              interval: 15
+            cmdProbe/inputs:
+              command: 'psql -c "SELECT 1" -h timescaledb -U postgres | grep -c "1 row"'
+              comparator:
+                type: 'int'
+                criteria: '=='
+                value: '1'
+
+---
+# =============================================================================
+# Container Kill
+# =============================================================================
+
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  name: websocket-container-kill
+  namespace: sludge-ai
+spec:
+  engineState: 'active'
+  appinfo:
+    appns: 'sludge-ai'
+    applabel: 'app=websocket-service'
+    appkind: 'deployment'
+  chaosServiceAccount: litmus-admin
+  experiments:
+    - name: container-kill
+      spec:
+        components:
+          env:
+            # 대상 컨테이너
+            - name: TARGET_CONTAINER
+              value: 'websocket'
+
+            # 시그널
+            - name: SIGNAL
+              value: 'SIGKILL'
+
+            # 지속 시간
+            - name: TOTAL_CHAOS_DURATION
+              value: '60'
+
+            # 인터벌
+            - name: CHAOS_INTERVAL
+              value: '15'
+
+        probe:
+          # WebSocket 재연결 테스트
+          - name: 'websocket-reconnect-probe'
+            type: 'httpProbe'
+            mode: 'Continuous'
+            runProperties:
+              probeTimeout: 10
+              retry: 5
+              interval: 5
+            httpProbe/inputs:
+              url: 'http://websocket-service:8080/health'
+              method:
+                get:
+                  criteria: '=='
+                  responseCode: '200'
+
+---
+# =============================================================================
+# Node Drain (Node 레벨 장애)
+# =============================================================================
+
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  name: node-drain-test
+  namespace: sludge-ai
+  annotations:
+    litmuschaos.io/scope: 'cluster'
+spec:
+  engineState: 'active'
+  auxiliaryAppInfo: ''
+  chaosServiceAccount: litmus-admin
+  experiments:
+    - name: node-drain
+      spec:
+        components:
+          env:
+            # 대상 노드 레이블
+            - name: TARGET_NODE
+              value: ''  # 랜덤
+
+            - name: NODE_LABEL
+              value: 'kubernetes.io/role=worker'
+
+            # 지속 시간
+            - name: TOTAL_CHAOS_DURATION
+              value: '120'
+
+        probe:
+          # 전체 서비스 가용성
+          - name: 'service-availability-probe'
+            type: 'httpProbe'
+            mode: 'Continuous'
+            runProperties:
+              probeTimeout: 5
+              retry: 10
+              interval: 5
+            httpProbe/inputs:
+              url: 'http://api-gateway:8080/health'
+              method:
+                get:
+                  criteria: '=='
+                  responseCode: '200'
+
+---
+# =============================================================================
+# ChaosExperiment Definitions
+# =============================================================================
+
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosExperiment
+metadata:
+  name: pod-cpu-hog
+  namespace: sludge-ai
+spec:
+  definition:
+    scope: Namespaced
+    permissions:
+      - apiGroups: [""]
+        resources: ["pods"]
+        verbs: ["create", "delete", "get", "list", "patch", "update"]
+      - apiGroups: [""]
+        resources: ["pods/exec"]
+        verbs: ["get", "list", "create"]
+      - apiGroups: ["litmuschaos.io"]
+        resources: ["chaosengines", "chaosexperiments", "chaosresults"]
+        verbs: ["create", "list", "get", "patch", "update"]
+    image: "litmuschaos/go-runner:latest"
+    imagePullPolicy: Always
+    args:
+      - -c
+      - ./experiments -name pod-cpu-hog
+    command:
+      - /bin/bash
+    env:
+      - name: CPU_CORES
+        value: '1'
+      - name: CPU_LOAD
+        value: '80'
+    labels:
+      name: pod-cpu-hog
+
+---
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosExperiment
+metadata:
+  name: pod-memory-hog
+  namespace: sludge-ai
+spec:
+  definition:
+    scope: Namespaced
+    permissions:
+      - apiGroups: [""]
+        resources: ["pods"]
+        verbs: ["create", "delete", "get", "list", "patch", "update"]
+      - apiGroups: [""]
+        resources: ["pods/exec"]
+        verbs: ["get", "list", "create"]
+      - apiGroups: ["litmuschaos.io"]
+        resources: ["chaosengines", "chaosexperiments", "chaosresults"]
+        verbs: ["create", "list", "get", "patch", "update"]
+    image: "litmuschaos/go-runner:latest"
+    imagePullPolicy: Always
+    args:
+      - -c
+      - ./experiments -name pod-memory-hog
+    command:
+      - /bin/bash
+    labels:
+      name: pod-memory-hog

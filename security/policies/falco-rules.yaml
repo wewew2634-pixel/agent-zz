@@ -1,0 +1,487 @@
+# =============================================================================
+# SludgeAI Zero Trust Security - Falco Runtime Security Rules
+# Container Behavior Monitoring & Threat Detection
+# =============================================================================
+
+# =============================================================================
+# Custom Lists
+# =============================================================================
+
+- list: sludge_ai_containers
+  items: [edge-inference, api-gateway, prediction-service, control-service,
+          monitoring-service, kafka-consumer, model-sync, sensor-collector]
+
+- list: allowed_inference_processes
+  items: [python, python3, onnxruntime, gunicorn, uvicorn]
+
+- list: allowed_network_ports
+  items: [80, 443, 8080, 8443, 9090, 5432, 6379, 9092, 8883]
+
+- list: ml_model_directories
+  items: [/models, /tmp/onnx_cache, /var/models]
+
+- list: sensitive_files
+  items: [/etc/shadow, /etc/passwd, /etc/sudoers, /root/.ssh]
+
+- list: crypto_mining_processes
+  items: [xmrig, minerd, cgminer, bfgminer, cpuminer, ethminer]
+
+- list: reverse_shell_processes
+  items: [nc, ncat, netcat, socat, telnet]
+
+# =============================================================================
+# Custom Macros
+# =============================================================================
+
+- macro: sludge_ai_container
+  condition: (container.name in (sludge_ai_containers))
+
+- macro: is_inference_container
+  condition: (container.name = "edge-inference" or
+              container.name = "prediction-service")
+
+- macro: is_edge_container
+  condition: (container.name startswith "edge-" or
+              k8s.ns.name = "sludge-ai-edge")
+
+- macro: trusted_network_connection
+  condition: (fd.sport in (allowed_network_ports) or
+              fd.dport in (allowed_network_ports))
+
+- macro: ml_model_path
+  condition: (fd.name startswith "/models" or
+              fd.name startswith "/tmp/onnx_cache" or
+              fd.name startswith "/var/models")
+
+# =============================================================================
+# Rules - Container Escape Attempts
+# =============================================================================
+
+- rule: Container Escape via Kernel Module Load
+  desc: Detect attempts to load kernel modules from container
+  condition: >
+    spawned_process and
+    container and
+    (proc.name in (insmod, modprobe) or
+     proc.cmdline contains "insmod" or
+     proc.cmdline contains "modprobe")
+  output: >
+    Container escape attempt via kernel module load
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name ns=%k8s.ns.name
+     command=%proc.cmdline image=%container.image.repository)
+  priority: CRITICAL
+  tags: [container_escape, mitre_privilege_escalation]
+
+- rule: Container Escape via Mount Namespace
+  desc: Detect attempts to access host mount namespace
+  condition: >
+    spawned_process and
+    container and
+    proc.name = nsenter and
+    proc.cmdline contains "mount"
+  output: >
+    Container escape attempt via mount namespace
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name ns=%k8s.ns.name
+     command=%proc.cmdline)
+  priority: CRITICAL
+  tags: [container_escape, mitre_privilege_escalation]
+
+- rule: Container Escape via Privileged Container
+  desc: Detect privilege escalation in privileged containers
+  condition: >
+    spawned_process and
+    container and
+    container.privileged = true and
+    (proc.name in (mount, umount, mknod) or
+     proc.cmdline contains "/dev/")
+  output: >
+    Privileged container escape attempt
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name ns=%k8s.ns.name
+     command=%proc.cmdline)
+  priority: CRITICAL
+  tags: [container_escape, mitre_privilege_escalation]
+
+# =============================================================================
+# Rules - Cryptomining Detection
+# =============================================================================
+
+- rule: Crypto Mining Process Detected
+  desc: Detect known cryptocurrency mining processes
+  condition: >
+    spawned_process and
+    container and
+    proc.name in (crypto_mining_processes)
+  output: >
+    Cryptocurrency mining process detected
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name ns=%k8s.ns.name
+     process=%proc.name command=%proc.cmdline)
+  priority: CRITICAL
+  tags: [cryptomining, mitre_resource_hijacking]
+
+- rule: Suspicious CPU Usage Pattern
+  desc: Detect processes with mining-like behavior
+  condition: >
+    spawned_process and
+    container and
+    sludge_ai_container and
+    (proc.cmdline contains "stratum+" or
+     proc.cmdline contains "-o pool" or
+     proc.cmdline contains "xmr" or
+     proc.cmdline contains "monero")
+  output: >
+    Suspicious mining-related activity detected
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name command=%proc.cmdline)
+  priority: HIGH
+  tags: [cryptomining, mitre_resource_hijacking]
+
+# =============================================================================
+# Rules - Reverse Shell Detection
+# =============================================================================
+
+- rule: Reverse Shell Spawned
+  desc: Detect reverse shell attempts
+  condition: >
+    spawned_process and
+    container and
+    ((proc.name in (reverse_shell_processes) and
+      proc.cmdline contains "-e") or
+     (proc.name = bash and
+      proc.cmdline contains "/dev/tcp"))
+  output: >
+    Reverse shell spawned
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name ns=%k8s.ns.name
+     command=%proc.cmdline parent=%proc.pname)
+  priority: CRITICAL
+  tags: [reverse_shell, mitre_command_and_control]
+
+- rule: Outbound Connection to C2
+  desc: Detect suspicious outbound connections
+  condition: >
+    outbound and
+    container and
+    sludge_ai_container and
+    not trusted_network_connection and
+    fd.dport in (4444, 5555, 6666, 7777, 8888, 31337)
+  output: >
+    Suspicious outbound connection to potential C2
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name connection=%fd.name)
+  priority: HIGH
+  tags: [c2, mitre_command_and_control]
+
+# =============================================================================
+# Rules - SludgeAI Specific Security
+# =============================================================================
+
+- rule: Unauthorized Model Access
+  desc: Detect unauthorized access to ML model files
+  condition: >
+    open_read and
+    container and
+    ml_model_path and
+    not is_inference_container and
+    not proc.name in (allowed_inference_processes)
+  output: >
+    Unauthorized model file access
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name file=%fd.name
+     process=%proc.name)
+  priority: HIGH
+  tags: [data_exfiltration, ml_security]
+
+- rule: Model File Modification
+  desc: Detect modification of ML model files
+  condition: >
+    (open_write or rename) and
+    container and
+    ml_model_path and
+    not container.name = "model-sync"
+  output: >
+    ML model file modification detected
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name file=%fd.name
+     process=%proc.name)
+  priority: HIGH
+  tags: [model_tampering, ml_security]
+
+- rule: Inference Engine Unexpected Child Process
+  desc: Detect unexpected processes in inference containers
+  condition: >
+    spawned_process and
+    container and
+    is_inference_container and
+    not proc.name in (allowed_inference_processes) and
+    not proc.name in (sh, bash, cat, ls, grep, ps)
+  output: >
+    Unexpected process in inference container
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name process=%proc.name
+     command=%proc.cmdline parent=%proc.pname)
+  priority: MEDIUM
+  tags: [anomaly, ml_security]
+
+- rule: Edge Device Unusual Network Activity
+  desc: Detect unusual network activity from edge devices
+  condition: >
+    (inbound or outbound) and
+    container and
+    is_edge_container and
+    not trusted_network_connection and
+    not fd.dport = 53  # DNS
+  output: >
+    Unusual network activity from edge device
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name connection=%fd.name)
+  priority: MEDIUM
+  tags: [edge_security, network_anomaly]
+
+# =============================================================================
+# Rules - Sensitive File Access
+# =============================================================================
+
+- rule: Read Sensitive File
+  desc: Detect reads of sensitive system files
+  condition: >
+    open_read and
+    container and
+    sludge_ai_container and
+    fd.name in (sensitive_files)
+  output: >
+    Sensitive file read
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name file=%fd.name
+     process=%proc.name)
+  priority: HIGH
+  tags: [sensitive_file_access, mitre_credential_access]
+
+- rule: Write to /etc Directory
+  desc: Detect writes to /etc directory
+  condition: >
+    open_write and
+    container and
+    sludge_ai_container and
+    fd.name startswith "/etc/"
+  output: >
+    Write to /etc directory detected
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name file=%fd.name
+     process=%proc.name)
+  priority: HIGH
+  tags: [system_modification, mitre_defense_evasion]
+
+- rule: Secret/Credential File Access
+  desc: Detect access to credential files
+  condition: >
+    open_read and
+    container and
+    sludge_ai_container and
+    (fd.name contains "password" or
+     fd.name contains "secret" or
+     fd.name contains "credential" or
+     fd.name contains ".key" or
+     fd.name endswith ".pem")
+  output: >
+    Credential file access detected
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name file=%fd.name
+     process=%proc.name)
+  priority: MEDIUM
+  tags: [credential_access, mitre_credential_access]
+
+# =============================================================================
+# Rules - Process Anomalies
+# =============================================================================
+
+- rule: Shell Spawned in Container
+  desc: Detect shell spawned in production containers
+  condition: >
+    spawned_process and
+    container and
+    sludge_ai_container and
+    k8s.ns.name = "sludge-ai" and
+    proc.name in (sh, bash, zsh, ash) and
+    proc.pname != python and
+    proc.pname != python3
+  output: >
+    Shell spawned in production container
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name shell=%proc.name
+     parent=%proc.pname command=%proc.cmdline)
+  priority: MEDIUM
+  tags: [shell_access, mitre_execution]
+
+- rule: Package Manager in Container
+  desc: Detect package installation in running containers
+  condition: >
+    spawned_process and
+    container and
+    sludge_ai_container and
+    (proc.name in (apt, apt-get, yum, dnf, apk, pip, pip3) or
+     proc.cmdline contains "install")
+  output: >
+    Package manager used in container
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name command=%proc.cmdline)
+  priority: MEDIUM
+  tags: [package_install, mitre_persistence]
+
+- rule: Debug Tool Execution
+  desc: Detect execution of debugging tools
+  condition: >
+    spawned_process and
+    container and
+    sludge_ai_container and
+    proc.name in (strace, ltrace, gdb, perf, tcpdump, wireshark)
+  output: >
+    Debug tool executed in container
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name tool=%proc.name
+     command=%proc.cmdline)
+  priority: MEDIUM
+  tags: [debugging, mitre_discovery]
+
+# =============================================================================
+# Rules - Kubernetes API Access
+# =============================================================================
+
+- rule: Kubectl Exec into Pod
+  desc: Detect kubectl exec commands
+  condition: >
+    spawned_process and
+    container and
+    proc.cmdline contains "kubectl exec"
+  output: >
+    kubectl exec detected
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name command=%proc.cmdline)
+  priority: INFO
+  tags: [kubectl, audit]
+
+- rule: ServiceAccount Token Access
+  desc: Detect access to Kubernetes service account tokens
+  condition: >
+    open_read and
+    container and
+    fd.name = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+  output: >
+    Service account token accessed
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name process=%proc.name)
+  priority: INFO
+  tags: [service_account, mitre_credential_access]
+
+- rule: Kubernetes API Server Connection
+  desc: Detect connections to Kubernetes API server
+  condition: >
+    outbound and
+    container and
+    sludge_ai_container and
+    fd.dport = 6443 and
+    not k8s.pod.name contains "operator"
+  output: >
+    Kubernetes API server connection from container
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name process=%proc.name)
+  priority: MEDIUM
+  tags: [k8s_api, mitre_discovery]
+
+# =============================================================================
+# Rules - Data Exfiltration
+# =============================================================================
+
+- rule: Large File Transfer
+  desc: Detect large file transfers that may indicate exfiltration
+  condition: >
+    (open_read or open_write) and
+    container and
+    sludge_ai_container and
+    evt.arg.size > 104857600  # 100MB
+  output: >
+    Large file operation detected
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name file=%fd.name
+     size=%evt.arg.size)
+  priority: MEDIUM
+  tags: [data_exfiltration, large_file]
+
+- rule: Archiving Sensitive Data
+  desc: Detect archiving of potentially sensitive data
+  condition: >
+    spawned_process and
+    container and
+    sludge_ai_container and
+    (proc.name in (tar, gzip, zip, 7z, rar) and
+     (proc.cmdline contains "/models" or
+      proc.cmdline contains "/data" or
+      proc.cmdline contains "secrets"))
+  output: >
+    Archiving of sensitive data detected
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name command=%proc.cmdline)
+  priority: HIGH
+  tags: [data_exfiltration, mitre_collection]
+
+# =============================================================================
+# Rules - Network Security
+# =============================================================================
+
+- rule: DNS Tunneling Attempt
+  desc: Detect potential DNS tunneling
+  condition: >
+    outbound and
+    container and
+    fd.dport = 53 and
+    fd.dname_length > 100
+  output: >
+    Potential DNS tunneling detected
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name domain=%fd.dname)
+  priority: HIGH
+  tags: [dns_tunneling, mitre_exfiltration]
+
+- rule: Port Scanning Activity
+  desc: Detect potential port scanning from container
+  condition: >
+    outbound and
+    container and
+    sludge_ai_container and
+    evt.count > 50 and
+    fd.dport != fd.dport[1]
+  output: >
+    Potential port scanning detected
+    (user=%user.name container=%container.name
+     pod=%k8s.pod.name)
+  priority: HIGH
+  tags: [port_scan, mitre_discovery]
+
+# =============================================================================
+# Falco Configuration
+# =============================================================================
+
+- macro: container
+  condition: container.id != host
+
+- macro: spawned_process
+  condition: evt.type = execve and evt.dir = <
+
+- macro: open_read
+  condition: evt.type in (open, openat) and evt.dir = < and fd.typechar = f
+
+- macro: open_write
+  condition: evt.type in (open, openat) and evt.dir = < and fd.typechar = f and
+             evt.arg.flags contains O_WRONLY
+
+- macro: rename
+  condition: evt.type in (rename, renameat)
+
+- macro: inbound
+  condition: evt.type in (accept, accept4) and fd.typechar = 4
+
+- macro: outbound
+  condition: evt.type = connect and fd.typechar = 4

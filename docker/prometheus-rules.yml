@@ -1,0 +1,244 @@
+# Prometheus Alert Rules for KAIST Sludge AI Platform
+# 슬러지 건조 최적화 시스템 알림 규칙
+
+groups:
+  # ============================================================
+  # AI 모델 성능 알림
+  # ============================================================
+  - name: ai_model_alerts
+    rules:
+      # 예측 정확도 저하
+      - alert: PredictionAccuracyDegraded
+        expr: sludge_prediction_mape > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          component: lstm_predictor
+        annotations:
+          summary: "예측 모델 정확도 저하"
+          description: "LSTM 수분함량 예측 MAPE가 {{ $value | humanizePercentage }}로 임계값(10%) 초과"
+
+      # 추론 지연시간 초과
+      - alert: InferenceLatencyHigh
+        expr: histogram_quantile(0.99, sludge_inference_duration_seconds_bucket) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+          component: inference_engine
+        annotations:
+          summary: "AI 추론 지연시간 초과"
+          description: "P99 추론 지연시간이 {{ $value | humanizeDuration }}로 50ms 초과"
+
+      # 모델 로딩 실패
+      - alert: ModelLoadFailed
+        expr: sludge_model_load_success == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: model_loader
+        annotations:
+          summary: "AI 모델 로딩 실패"
+          description: "{{ $labels.model_name }} 모델 로딩 실패"
+
+      # RL 컨트롤러 보상 급락
+      - alert: RLControllerRewardDrop
+        expr: delta(sludge_rl_episode_reward[10m]) < -50
+        for: 5m
+        labels:
+          severity: warning
+          component: rl_controller
+        annotations:
+          summary: "강화학습 컨트롤러 성능 저하"
+          description: "10분간 에피소드 보상이 {{ $value }} 감소"
+
+  # ============================================================
+  # 슬러지 건조 공정 알림
+  # ============================================================
+  - name: sludge_process_alerts
+    rules:
+      # 수분함량 목표 미달
+      - alert: MoistureTargetNotMet
+        expr: sludge_current_moisture > sludge_target_moisture * 1.2
+        for: 30m
+        labels:
+          severity: warning
+          component: drying_process
+        annotations:
+          summary: "수분함량 목표 미달"
+          description: "현재 수분함량 {{ $value }}%가 목표 대비 20% 초과"
+
+      # 과열 감지
+      - alert: OverheatingDetected
+        expr: sludge_dryer_temperature > 180
+        for: 1m
+        labels:
+          severity: critical
+          component: dryer
+        annotations:
+          summary: "건조기 과열 감지"
+          description: "건조기 온도 {{ $value }}°C - 즉시 점검 필요"
+
+      # 에너지 효율 저하
+      - alert: EnergyEfficiencyDrop
+        expr: sludge_energy_efficiency < 0.6
+        for: 15m
+        labels:
+          severity: warning
+          component: energy_system
+        annotations:
+          summary: "에너지 효율 저하"
+          description: "에너지 효율이 {{ $value | humanizePercentage }}로 60% 미만"
+
+      # 이상 탐지
+      - alert: AnomalyDetected
+        expr: sludge_anomaly_score > 0.8
+        for: 2m
+        labels:
+          severity: warning
+          component: anomaly_detector
+        annotations:
+          summary: "센서 이상 탐지"
+          description: "이상 점수 {{ $value }} - 센서 점검 권장"
+
+      # 심각한 이상 탐지
+      - alert: CriticalAnomalyDetected
+        expr: sludge_anomaly_score > 0.95
+        for: 1m
+        labels:
+          severity: critical
+          component: anomaly_detector
+        annotations:
+          summary: "심각한 이상 탐지"
+          description: "이상 점수 {{ $value }} - 즉시 점검 필요"
+
+  # ============================================================
+  # 시스템 인프라 알림
+  # ============================================================
+  - name: infrastructure_alerts
+    rules:
+      # API 서버 다운
+      - alert: APIServerDown
+        expr: up{job="sludge-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: api_server
+        annotations:
+          summary: "API 서버 다운"
+          description: "Sludge API 서버가 응답하지 않음"
+
+      # Edge 서버 다운
+      - alert: EdgeServerDown
+        expr: up{job="sludge-edge"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: edge_server
+        annotations:
+          summary: "Edge AI 서버 다운"
+          description: "Edge 추론 서버가 응답하지 않음"
+
+      # 높은 CPU 사용률
+      - alert: HighCPUUsage
+        expr: (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m]))) * 100 > 85
+        for: 10m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "높은 CPU 사용률"
+          description: "CPU 사용률 {{ $value | humanizePercentage }}"
+
+      # 높은 메모리 사용률
+      - alert: HighMemoryUsage
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "높은 메모리 사용률"
+          description: "메모리 사용률 {{ $value | humanizePercentage }}"
+
+      # 디스크 공간 부족
+      - alert: DiskSpaceLow
+        expr: (1 - node_filesystem_avail_bytes / node_filesystem_size_bytes) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          component: storage
+        annotations:
+          summary: "디스크 공간 부족"
+          description: "{{ $labels.mountpoint }} 디스크 사용률 {{ $value | humanizePercentage }}"
+
+      # API 응답시간 증가
+      - alert: HighAPILatency
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job="sludge-api"}[5m])) > 1
+        for: 5m
+        labels:
+          severity: warning
+          component: api_server
+        annotations:
+          summary: "API 응답시간 증가"
+          description: "P95 API 응답시간이 {{ $value | humanizeDuration }}"
+
+      # 높은 에러율
+      - alert: HighErrorRate
+        expr: sum(rate(http_requests_total{job="sludge-api",status=~"5.."}[5m])) / sum(rate(http_requests_total{job="sludge-api"}[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          component: api_server
+        annotations:
+          summary: "높은 에러율"
+          description: "API 에러율 {{ $value | humanizePercentage }}"
+
+  # ============================================================
+  # GPU 모니터링 (해당 시)
+  # ============================================================
+  - name: gpu_alerts
+    rules:
+      - alert: GPUMemoryHigh
+        expr: nvidia_gpu_memory_used_bytes / nvidia_gpu_memory_total_bytes > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          component: gpu
+        annotations:
+          summary: "GPU 메모리 사용률 높음"
+          description: "GPU {{ $labels.gpu }} 메모리 사용률 {{ $value | humanizePercentage }}"
+
+      - alert: GPUTemperatureHigh
+        expr: nvidia_gpu_temperature_celsius > 85
+        for: 2m
+        labels:
+          severity: warning
+          component: gpu
+        annotations:
+          summary: "GPU 온도 높음"
+          description: "GPU {{ $labels.gpu }} 온도 {{ $value }}°C"
+
+  # ============================================================
+  # 데이터베이스 알림
+  # ============================================================
+  - name: database_alerts
+    rules:
+      - alert: PostgresConnectionsHigh
+        expr: pg_stat_activity_count / pg_settings_max_connections > 0.8
+        for: 5m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: "PostgreSQL 연결 수 높음"
+          description: "DB 연결 사용률 {{ $value | humanizePercentage }}"
+
+      - alert: RedisMemoryHigh
+        expr: redis_memory_used_bytes / redis_memory_max_bytes > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          component: cache
+        annotations:
+          summary: "Redis 메모리 사용률 높음"
+          description: "Redis 메모리 사용률 {{ $value | humanizePercentage }}"

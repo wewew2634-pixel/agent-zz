@@ -1,0 +1,220 @@
+# =============================================================================
+# SludgeAI Chaos Engineering - Pod Delete Experiments
+# LitmusChaos Pod Failure Testing
+# =============================================================================
+
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  name: prediction-service-pod-delete
+  namespace: sludge-ai
+  labels:
+    app.kubernetes.io/name: sludgeai
+    chaos.type: pod-delete
+spec:
+  engineState: 'active'
+  appinfo:
+    appns: 'sludge-ai'
+    applabel: 'app=prediction-service'
+    appkind: 'deployment'
+  chaosServiceAccount: litmus-admin
+  experiments:
+    - name: pod-delete
+      spec:
+        components:
+          env:
+            # Pod 삭제 대상 수
+            - name: TOTAL_CHAOS_DURATION
+              value: '30'
+
+            # 랜덤 삭제
+            - name: CHAOS_INTERVAL
+              value: '10'
+
+            # 강제 삭제
+            - name: FORCE
+              value: 'false'
+
+            # Pod 개수
+            - name: PODS_AFFECTED_PERC
+              value: '50'
+
+            # 시퀀스 모드
+            - name: SEQUENCE
+              value: 'parallel'
+
+        probe:
+          - name: 'prediction-endpoint-probe'
+            type: 'httpProbe'
+            mode: 'Continuous'
+            runProperties:
+              probeTimeout: 5
+              retry: 3
+              interval: 5
+              probePollingInterval: 2
+            httpProbe/inputs:
+              url: 'http://prediction-service:8080/health'
+              insecureSkipVerify: false
+              method:
+                get:
+                  criteria: '=='
+                  responseCode: '200'
+
+---
+# =============================================================================
+# Control Service Pod Delete (Critical Path)
+# =============================================================================
+
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  name: control-service-pod-delete
+  namespace: sludge-ai
+  annotations:
+    litmuschaos.io/priority: 'high'
+spec:
+  engineState: 'active'
+  appinfo:
+    appns: 'sludge-ai'
+    applabel: 'app=control-service'
+    appkind: 'deployment'
+  chaosServiceAccount: litmus-admin
+  experiments:
+    - name: pod-delete
+      spec:
+        components:
+          env:
+            - name: TOTAL_CHAOS_DURATION
+              value: '15'  # 짧은 시간 (critical service)
+            - name: CHAOS_INTERVAL
+              value: '5'
+            - name: FORCE
+              value: 'true'  # 즉시 삭제
+            - name: PODS_AFFECTED_PERC
+              value: '30'  # 30%만
+
+        probe:
+          # SLA 체크: 10ms 이내 응답
+          - name: 'control-latency-probe'
+            type: 'httpProbe'
+            mode: 'Continuous'
+            runProperties:
+              probeTimeout: 1
+              retry: 5
+              interval: 2
+            httpProbe/inputs:
+              url: 'http://control-service:8080/health'
+              method:
+                get:
+                  criteria: '=='
+                  responseCode: '200'
+
+          # Prometheus 메트릭 체크
+          - name: 'control-sla-probe'
+            type: 'promProbe'
+            mode: 'Edge'
+            runProperties:
+              probeTimeout: 5
+              retry: 3
+            promProbe/inputs:
+              endpoint: 'http://prometheus:9090'
+              query: 'histogram_quantile(0.99, rate(http_request_duration_seconds_bucket{service="control-service"}[1m])) < 0.01'
+              comparator:
+                type: 'bool'
+                criteria: '=='
+                value: 'true'
+
+---
+# =============================================================================
+# ML Serving Pod Delete
+# =============================================================================
+
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  name: ml-serving-pod-delete
+  namespace: sludge-ai
+spec:
+  engineState: 'active'
+  appinfo:
+    appns: 'sludge-ai'
+    applabel: 'app.kubernetes.io/component=ml-serving'
+    appkind: 'deployment'
+  chaosServiceAccount: litmus-admin
+  experiments:
+    - name: pod-delete
+      spec:
+        components:
+          env:
+            - name: TOTAL_CHAOS_DURATION
+              value: '60'
+            - name: CHAOS_INTERVAL
+              value: '20'
+            - name: PODS_AFFECTED_PERC
+              value: '25'  # GPU Pod는 적게
+
+        probe:
+          - name: 'ml-inference-probe'
+            type: 'httpProbe'
+            mode: 'Continuous'
+            runProperties:
+              probeTimeout: 10
+              retry: 3
+              interval: 10
+            httpProbe/inputs:
+              url: 'http://lstm-serving:8501/v1/models/lstm'
+              method:
+                get:
+                  criteria: '=='
+                  responseCode: '200'
+
+---
+# =============================================================================
+# ChaosExperiment Definition
+# =============================================================================
+
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosExperiment
+metadata:
+  name: pod-delete
+  namespace: sludge-ai
+spec:
+  definition:
+    scope: Namespaced
+    permissions:
+      - apiGroups: [""]
+        resources: ["pods"]
+        verbs: ["create", "delete", "get", "list", "patch", "update", "deletecollection"]
+      - apiGroups: [""]
+        resources: ["events"]
+        verbs: ["create", "get", "list", "patch", "update"]
+      - apiGroups: [""]
+        resources: ["pods/log"]
+        verbs: ["get", "list", "watch"]
+      - apiGroups: ["apps"]
+        resources: ["deployments", "statefulsets", "replicasets", "daemonsets"]
+        verbs: ["list", "get"]
+      - apiGroups: ["litmuschaos.io"]
+        resources: ["chaosengines", "chaosexperiments", "chaosresults"]
+        verbs: ["create", "list", "get", "patch", "update"]
+
+    image: "litmuschaos/go-runner:latest"
+    imagePullPolicy: Always
+    args:
+      - -c
+      - ./experiments -name pod-delete
+    command:
+      - /bin/bash
+    env:
+      - name: TOTAL_CHAOS_DURATION
+        value: '30'
+      - name: CHAOS_INTERVAL
+        value: '10'
+      - name: FORCE
+        value: 'false'
+      - name: PODS_AFFECTED_PERC
+        value: '50'
+
+    labels:
+      name: pod-delete
+      app.kubernetes.io/part-of: litmus

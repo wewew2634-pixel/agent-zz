@@ -1,0 +1,299 @@
+# =============================================================================
+# SludgeAI ArgoCD ApplicationSet Configuration
+# Multi-Environment & Multi-Cluster Deployment
+# =============================================================================
+
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: sludgeai-environments
+  namespace: argocd
+spec:
+  generators:
+    # 환경별 배포
+    - list:
+        elements:
+          - env: development
+            cluster: https://kubernetes.default.svc
+            namespace: sludge-ai-dev
+            revision: develop
+            replicas: "1"
+            autosync: "true"
+
+          - env: staging
+            cluster: https://kubernetes.default.svc
+            namespace: sludge-ai-staging
+            revision: staging
+            replicas: "2"
+            autosync: "true"
+
+          - env: production
+            cluster: https://kubernetes.default.svc
+            namespace: sludge-ai
+            revision: main
+            replicas: "3"
+            autosync: "false"  # Production은 수동 배포
+
+  template:
+    metadata:
+      name: 'sludgeai-{{env}}'
+      namespace: argocd
+      labels:
+        app.kubernetes.io/name: sludgeai
+        environment: '{{env}}'
+      annotations:
+        notifications.argoproj.io/subscribe.on-sync-succeeded.slack: 'sludgeai-{{env}}'
+        notifications.argoproj.io/subscribe.on-sync-failed.slack: sludgeai-alerts
+    spec:
+      project: sludgeai
+
+      source:
+        repoURL: https://github.com/kaist-ai/sludge-ai-platform.git
+        targetRevision: '{{revision}}'
+        path: deploy/kubernetes/overlays/{{env}}
+
+        kustomize:
+          commonLabels:
+            environment: '{{env}}'
+          images:
+            - 'sludge-ai/api:{{revision}}'
+            - 'sludge-ai/inference:{{revision}}'
+          patches:
+            - target:
+                kind: Deployment
+              patch: |
+                - op: replace
+                  path: /spec/replicas
+                  value: {{replicas}}
+
+      destination:
+        server: '{{cluster}}'
+        namespace: '{{namespace}}'
+
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+          allowEmpty: false
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+          - ApplyOutOfSyncOnly=true
+        retry:
+          limit: 3
+          backoff:
+            duration: 5s
+            factor: 2
+            maxDuration: 3m
+
+---
+# =============================================================================
+# ML Model Multi-Version ApplicationSet
+# =============================================================================
+
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: sludgeai-ml-models
+  namespace: argocd
+spec:
+  generators:
+    - git:
+        repoURL: https://github.com/kaist-ai/sludge-ai-ml-models.git
+        revision: HEAD
+        directories:
+          - path: models/*
+
+  template:
+    metadata:
+      name: 'ml-model-{{path.basename}}'
+      namespace: argocd
+    spec:
+      project: sludgeai
+
+      source:
+        repoURL: https://github.com/kaist-ai/sludge-ai-ml-models.git
+        targetRevision: HEAD
+        path: '{{path}}'
+
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: sludge-ai
+
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+
+---
+# =============================================================================
+# Edge Cluster Multi-Site ApplicationSet
+# =============================================================================
+
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: sludgeai-edge-sites
+  namespace: argocd
+spec:
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            sludgeai.io/edge: "true"
+
+  template:
+    metadata:
+      name: 'edge-{{name}}'
+      namespace: argocd
+    spec:
+      project: sludgeai
+
+      source:
+        repoURL: https://github.com/kaist-ai/sludge-ai-platform.git
+        targetRevision: HEAD
+        path: deploy/edge
+
+        kustomize:
+          namePrefix: '{{name}}-'
+          commonLabels:
+            site: '{{name}}'
+            cluster: '{{server}}'
+
+      destination:
+        server: '{{server}}'
+        namespace: sludge-ai-edge
+
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+
+---
+# =============================================================================
+# Microservices ApplicationSet
+# =============================================================================
+
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: sludgeai-microservices
+  namespace: argocd
+spec:
+  generators:
+    - matrix:
+        generators:
+          # 서비스 목록
+          - list:
+              elements:
+                - service: api-gateway
+                  port: "8080"
+                - service: prediction-service
+                  port: "8080"
+                - service: control-service
+                  port: "8080"
+                - service: monitoring-service
+                  port: "8080"
+                - service: simulation-service
+                  port: "8080"
+                - service: graphql-gateway
+                  port: "8080"
+                - service: websocket-service
+                  port: "8080"
+
+          # 환경
+          - list:
+              elements:
+                - env: production
+                  namespace: sludge-ai
+
+  template:
+    metadata:
+      name: '{{service}}-{{env}}'
+      namespace: argocd
+    spec:
+      project: sludgeai
+
+      source:
+        repoURL: https://github.com/kaist-ai/sludge-ai-platform.git
+        targetRevision: main
+        path: 'deploy/kubernetes/services/{{service}}'
+
+        kustomize:
+          commonLabels:
+            app: '{{service}}'
+            environment: '{{env}}'
+
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{namespace}}'
+
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+
+---
+# =============================================================================
+# Pull Request Preview ApplicationSet
+# =============================================================================
+
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: sludgeai-pull-requests
+  namespace: argocd
+spec:
+  generators:
+    - pullRequest:
+        github:
+          owner: kaist-ai
+          repo: sludge-ai-platform
+          tokenRef:
+            secretName: github-token
+            key: token
+          labels:
+            - preview
+        requeueAfterSeconds: 180
+
+  template:
+    metadata:
+      name: 'pr-{{number}}-{{branch_slug}}'
+      namespace: argocd
+      labels:
+        app.kubernetes.io/name: sludgeai-preview
+        pull-request: '{{number}}'
+    spec:
+      project: sludgeai
+
+      source:
+        repoURL: https://github.com/kaist-ai/sludge-ai-platform.git
+        targetRevision: '{{head_sha}}'
+        path: deploy/kubernetes/overlays/preview
+
+        kustomize:
+          namePrefix: 'pr-{{number}}-'
+          commonLabels:
+            pull-request: '{{number}}'
+
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: 'sludge-ai-pr-{{number}}'
+
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+
+      # Preview 환경 자동 삭제 (TTL)
+      info:
+        - name: PR
+          value: '{{number}}'
+        - name: Branch
+          value: '{{branch}}'
+        - name: URL
+          value: 'https://pr-{{number}}.preview.sludge.kaist.ac.kr'

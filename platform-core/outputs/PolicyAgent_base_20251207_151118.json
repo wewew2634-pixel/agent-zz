@@ -1,0 +1,233 @@
+{
+  "agent_name": "PolicyAgent",
+  "status": "success",
+  "timestamp": "2025-12-07 15:11:18",
+  "data": {
+    "carbon_neutrality": {
+      "2050_goal": {
+        "description": "2050 탄소중립 달성",
+        "legislation": "탄소중립기본법 (2022년 시행)",
+        "impact_on_business": "high",
+        "opportunities": [
+          "에너지 효율화 솔루션 수요 증가",
+          "탄소 감축 실적 인정",
+          "녹색 금융 접근성 향상"
+        ]
+      },
+      "2030_ndc": {
+        "description": "2030년까지 2018년 대비 40% 감축",
+        "sector_targets": {
+          "폐기물": "46.8% 감축",
+          "산업": "14.5% 감축",
+          "건물": "32.8% 감축"
+        },
+        "relevance": "폐기물 부문 감축 목표에 직접 기여"
+      }
+    },
+    "support_programs": {
+      "technology_development": [
+        {
+          "name": "환경기술개발사업",
+          "agency": "환경부",
+          "budget_billion_won": 300,
+          "support_rate": 0.75,
+          "max_per_project_billion": 5,
+          "duration_years": 3,
+          "eligibility": [
+            "중소기업",
+            "연구기관"
+          ],
+          "focus_areas": [
+            "온실가스 감축",
+            "자원순환"
+          ]
+        },
+        {
+          "name": "그린뉴딜 기술개발",
+          "agency": "산업통상자원부",
+          "budget_billion_won": 500,
+          "support_rate": 0.7,
+          "max_per_project_billion": 10,
+          "duration_years": 5,
+          "eligibility": [
+            "기업",
+            "컨소시엄"
+          ],
+          "focus_areas": [
+            "청정에너지",
+            "스마트그린"
+          ]
+        }
+      ],
+      "facility_investment": [
+        {
+          "name": "환경설비 투자 세액공제",
+          "type": "세제 혜택",
+          "benefit": "투자금액의 10% 세액공제",
+          "conditions": [
+            "환경설비 인증 필요"
+          ]
+        },
+        {
+          "name": "녹색채권 발행 지원",
+          "type": "금융 지원",
+          "benefit": "발행 비용 지원 + 금리 우대",
+          "conditions": [
+            "녹색 프로젝트 인증"
+          ]
+        }
+      ],
+      "startup_specific": [
+        {
+          "name": "환경 분야 창업지원",
+          "agency": "환경부",
+          "budget_billion_won": 30,
+          "max_per_company_manwon": 10000,
+          "focus": "환경기술 스타트업"
+        },
+        {
+          "name": "K-스타트업 그랑프리",
+          "agency": "중소벤처기업부",
+          "prize_1st_manwon": 30000,
+          "benefit": "투자 연계, 홍보"
+        }
+      ]
+    },
+    "certifications": {
+      "environmental": [
+        {
+          "name": "환경표지 인증",
+          "issuer": "환경부 (한국환경산업기술원)",
+          "validity_years": 3,
+          "benefits": [
+            "공공조달 가점",
+            "소비자 신뢰"
+          ],
+          "requirements": [
+            "환경성 검증",
+            "품질 기준 충족"
+          ]
+        },
+        {
+          "name": "녹색기술 인증",
+          "issuer": "산업부 (한국산업기술진흥원)",
+          "validity_years": 3,
+          "benefits": [
+            "R&D 지원 우대",
+            "금융 우대",
+            "공공조달 가점"
+          ],
+          "requirements": [
+            "기술 혁신성",
+            "환경 개선 효과"
+          ]
+        },
+        {
+          "name": "환경신기술 인증 (NET)",
+          "issuer": "환경부",
+          "validity_years": 5,
+          "benefits": [
+            "공공기관 우선 구매",
+            "기술료 면제"
+          ],
+          "requirements": [
+            "신규성",
+            "환경 개선 효과",
+            "경제성"
+          ]
+        }
+      ],
+      "technology": [
+        {
+          "name": "신기술(NET) 인증",
+          "issuer": "산업부",
+          "validity_years": 5,
+          "benefits": [
+            "공공조달 수의계약",
+            "기술료 면제"
+          ]
+        },
+        {
+          "name": "신제품(NEP) 인증",
+          "issuer": "산업부",
+          "validity_years": 3,
+          "benefits": [
+            "공공기관 우선 구매 20%"
+          ]
+        }
+      ],
+      "priority": [
+        "환경신기술 인증 (NET)",
+        "녹색기술 인증"
+      ]
+    },
+    "incentive_timeline": {
+      "2025": [
+        "환경신기술 인증 신청",
+        "예비창업패키지 지원"
+      ],
+      "2026": [
+        "녹색기술 인증 획득",
+        "환경기술개발사업 참여"
+      ],
+      "2027": [
+        "혁신제품 지정 신청",
+        "탄소 감축 실적 등록"
+      ],
+      "2028": [
+        "공공조달 본격 진입",
+        "해외 인증 추진"
+      ]
+    },
+    "public_procurement": {
+      "preferential_policies": [
+        {
+          "name": "혁신제품 지정",
+          "benefit": "수의계약 가능, 가격 외 평가",
+          "process": "조달청 심사",
+          "timeline_months": 3
+        },
+        {
+          "name": "중소기업 제품 공공구매",
+          "benefit": "공공기관 중소기업 제품 구매 의무 (50%)",
+          "eligibility": "중소기업 확인서"
+        },
+        {
+          "name": "녹색제품 구매의무",
+          "benefit": "공공기관 녹색제품 구매 의무",
+          "eligibility": "환경표지/녹색인증"
+        }
+      ],
+      "key_buyers": [
+        {
+          "name": "K-water (한국수자원공사)",
+          "annual_procurement_billion": 300,
+          "relevance": "수처리 및 슬러지 관련 발주"
+        },
+        {
+          "name": "지방자치단체",
+          "note": "하수처리장 운영 주체",
+          "decision_process": "지방의회 예산 승인"
+        },
+        {
+          "name": "한국환경공단",
+          "role": "환경시설 운영 위탁"
+        }
+      ]
+    },
+    "key_opportunities": [
+      "폐기물 부문 46.8% 감축 목표 → 슬러지 에너지 효율화 수요",
+      "녹색기술 인증 시 금융우대 + 공공조달 가점",
+      "환경신기술 인증 시 공공기관 우선 구매"
+    ]
+  },
+  "summary": "\n📜 정책 분석 결과 (base 시나리오)\n\n■ 탄소중립 정책\n  - 2050 목표: 탄소중립 달성\n  - 2030 NDC: 2018년 대비 40% 감축\n  - 폐기물 부문: 46.8% 감축 목표 → 우리 솔루션에 직접적 기회\n\n■ 핵심 인증 전략\n  - 환경표지 인증: 공공조달 가점, 소비자 신뢰\n  - 녹색기술 인증: R&D 지원 우대, 금융 우대, 공공조달 가점\n\n■ 주요 지원 프로그램\n  - 환경기술개발사업: 최대 5억원, 지원율 75%\n  - 그린뉴딜 기술개발: 최대 10억원, 지원율 70%\n\n■ 인센티브 타임라인\n  2025: 환경신기술 인증 신청, 예비창업패키지 지원\n  2026: 녹색기술 인증 획득, 환경기술개발사업 참여\n  2027: 혁신제품 지정 신청, 탄소 감축 실적 등록\n  2028: 공공조달 본격 진입, 해외 인증 추진\n",
+  "recommendations": [
+    "2025년 환경신기술 인증 신청 준비",
+    "녹색기술 인증으로 금융우대 및 조달 가점 확보",
+    "환경기술개발사업 R&D 과제 참여",
+    "혁신제품 지정으로 수의계약 가능성 확보"
+  ],
+  "warnings": [],
+  "errors": []
+}

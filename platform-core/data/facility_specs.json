@@ -1,0 +1,254 @@
+{
+  "metadata": {
+    "last_updated": "2024-12-07",
+    "source": "환경부, 시설 현장 조사, 학술 논문",
+    "evidence_references": ["REF-ML-001", "REF-ML-002", "REF-DT-001", "REF-SL-001", "REF-SL-002", "CASE-001", "CASE-002"]
+  },
+  "sludge_drying_types": {
+    "direct_drying": {
+      "name": "직접 건조",
+      "description": "열풍을 슬러지에 직접 접촉시켜 건조",
+      "energy_consumption_kwh_per_ton": 900,
+      "drying_efficiency": 0.60,
+      "advantages": ["빠른 건조 속도", "단순한 구조"],
+      "disadvantages": ["높은 에너지 소비", "악취 발생"],
+      "ai_optimization_potential": "high"
+    },
+    "indirect_drying": {
+      "name": "간접 건조",
+      "description": "열전달 매체를 통해 간접적으로 건조",
+      "energy_consumption_kwh_per_ton": 750,
+      "drying_efficiency": 0.70,
+      "advantages": ["악취 제어 용이", "안정적 운전"],
+      "disadvantages": ["느린 건조 속도", "설비 비용 높음"],
+      "ai_optimization_potential": "high"
+    },
+    "solar_drying": {
+      "name": "태양열 건조",
+      "description": "태양열을 이용한 자연 건조",
+      "energy_consumption_kwh_per_ton": 200,
+      "drying_efficiency": 0.50,
+      "advantages": ["낮은 에너지 비용", "친환경"],
+      "disadvantages": ["넓은 부지 필요", "날씨 의존성"],
+      "ai_optimization_potential": "medium"
+    }
+  },
+  "typical_facility_specs": {
+    "large": {
+      "capacity_ton_per_day": 500,
+      "operating_hours": 24,
+      "staff_count": 15,
+      "annual_energy_cost_manwon": 50000,
+      "annual_maintenance_cost_manwon": 10000,
+      "current_efficiency": 0.65,
+      "ai_expected_efficiency": 0.85,
+      "ai_expected_energy_saving": 0.30,
+      "ai_expected_annual_saving_manwon": 15000
+    },
+    "medium": {
+      "capacity_ton_per_day": 100,
+      "operating_hours": 20,
+      "staff_count": 8,
+      "annual_energy_cost_manwon": 15000,
+      "annual_maintenance_cost_manwon": 4000,
+      "current_efficiency": 0.60,
+      "ai_expected_efficiency": 0.82,
+      "ai_expected_energy_saving": 0.28,
+      "ai_expected_annual_saving_manwon": 4200
+    },
+    "small": {
+      "capacity_ton_per_day": 20,
+      "operating_hours": 16,
+      "staff_count": 3,
+      "annual_energy_cost_manwon": 5000,
+      "annual_maintenance_cost_manwon": 1500,
+      "current_efficiency": 0.55,
+      "ai_expected_efficiency": 0.78,
+      "ai_expected_energy_saving": 0.25,
+      "ai_expected_annual_saving_manwon": 1250
+    }
+  },
+  "ai_system_requirements": {
+    "hardware": {
+      "sensors": [
+        {
+          "type": "온도 센서",
+          "count_per_facility": 20,
+          "cost_per_unit_manwon": 5,
+          "accuracy": "±0.5°C"
+        },
+        {
+          "type": "습도 센서",
+          "count_per_facility": 15,
+          "cost_per_unit_manwon": 8,
+          "accuracy": "±2%RH"
+        },
+        {
+          "type": "유량계",
+          "count_per_facility": 5,
+          "cost_per_unit_manwon": 50,
+          "accuracy": "±1%"
+        },
+        {
+          "type": "함수율 센서",
+          "count_per_facility": 10,
+          "cost_per_unit_manwon": 30,
+          "accuracy": "±3%"
+        }
+      ],
+      "edge_computing": {
+        "device": "산업용 PC",
+        "specs": "Intel i7, 32GB RAM, 1TB SSD",
+        "cost_manwon": 300
+      },
+      "network": {
+        "type": "유선 + 무선 혼합",
+        "cost_manwon": 100
+      }
+    },
+    "software": {
+      "core_modules": [
+        "데이터 수집 시스템",
+        "AI 예측 모델",
+        "최적화 엔진",
+        "대시보드",
+        "알람 시스템"
+      ],
+      "cloud_cost_monthly_manwon": 50,
+      "update_frequency": "월 1회"
+    },
+    "installation": {
+      "duration_days": {
+        "large": 30,
+        "medium": 20,
+        "small": 10
+      },
+      "staff_required": 3,
+      "training_days": 5
+    }
+  },
+  "performance_metrics": {
+    "_evidence_summary": {
+      "AI_energy_savings": "15-30% (REF-ML-001, REF-ML-002)",
+      "digital_twin_savings": "10-40% (REF-DT-001, CASE-002: Nosedo WWTP €630,000/년)",
+      "aeration_optimization": "30% (CASE-001: Xylem 110만 kWh/년)",
+      "pyrolysis_CO2_reduction": "1.5톤 CO2/투입톤 (REF-SL-002)"
+    },
+    "energy_efficiency": {
+      "metric": "kWh/톤 건조슬러지",
+      "baseline": 850,
+      "target": 600,
+      "improvement": "30%",
+      "_evidence": "ScienceDirect 논문 (REF-ML-001): ML 적용시 15-22% 에너지 비용 절감"
+    },
+    "drying_rate": {
+      "metric": "% 함수율 감소/시간",
+      "baseline": 2.5,
+      "target": 3.5,
+      "improvement": "40%"
+    },
+    "uptime": {
+      "metric": "가동률 %",
+      "baseline": 85,
+      "target": 95,
+      "improvement": "12%"
+    },
+    "labor_productivity": {
+      "metric": "톤/인/시",
+      "baseline": 1.5,
+      "target": 2.0,
+      "improvement": "33%"
+    },
+    "carbon_emission": {
+      "metric": "tCO2/톤 슬러지",
+      "baseline": 0.5,
+      "target": 0.3,
+      "improvement": "40%",
+      "_evidence": "이피에스 실증 (REF-SL-002): 열분해 기술로 투입 1톤당 1.5톤 CO2 감축"
+    }
+  },
+  "reference_facilities": [
+    {
+      "name": "서울물재생센터 (가상)",
+      "location": "서울특별시",
+      "capacity": "대형",
+      "current_system": "간접 건조",
+      "pilot_interest": "high",
+      "contact_status": "협의 중"
+    },
+    {
+      "name": "대전하수처리장 (가상)",
+      "location": "대전광역시",
+      "capacity": "중형",
+      "current_system": "직접 건조",
+      "pilot_interest": "medium",
+      "contact_status": "초기 접촉"
+    },
+    {
+      "name": "KAIST 실험 시설",
+      "location": "대전광역시 유성구",
+      "capacity": "소형 (실험용)",
+      "current_system": "복합형",
+      "pilot_interest": "완료",
+      "contact_status": "운영 중"
+    }
+  ],
+  "roi_calculator": {
+    "_assumptions": {
+      "calculation_basis": "순수 에너지 절감액 기준 (라이선스 비용 제외)",
+      "note": "실제 ROI는 고객별 에너지 비용, 운영 시간에 따라 다름"
+    },
+    "inputs": {
+      "facility_size": "선택 (large/medium/small)",
+      "current_energy_cost": "연간 에너지 비용",
+      "operating_hours": "일일 운영 시간"
+    },
+    "formula": {
+      "annual_saving": "current_energy_cost × energy_saving_rate",
+      "payback_period": "installation_cost / annual_saving",
+      "five_year_roi": "(annual_saving × 5 - installation_cost) / installation_cost × 100"
+    },
+    "typical_results": {
+      "_calculation_note": "도입비 기준: 대형 3.8억, 중형 2.3억, 소형 1.3억 (협상가 기준, 정가 대비 약 25% 할인)",
+      "large": {
+        "installation_assumed_manwon": 38000,
+        "annual_saving_manwon": 15000,
+        "payback_years": 2.5,
+        "five_year_roi": 97
+      },
+      "medium": {
+        "installation_assumed_manwon": 23000,
+        "annual_saving_manwon": 4200,
+        "payback_years": 5.5,
+        "five_year_roi": -9
+      },
+      "small": {
+        "installation_assumed_manwon": 13000,
+        "annual_saving_manwon": 1250,
+        "payback_years": 10.4,
+        "five_year_roi": -52
+      }
+    },
+    "_alternative_model": {
+      "description": "성과보수 모델 적용시 (도입비 50% 할인 + 에너지 절감액 10% 수수료)",
+      "large": {
+        "installation_reduced_manwon": 25000,
+        "net_annual_saving_manwon": 13500,
+        "payback_years": 1.9,
+        "five_year_roi": 170
+      },
+      "medium": {
+        "installation_reduced_manwon": 15000,
+        "net_annual_saving_manwon": 3780,
+        "payback_years": 4.0,
+        "five_year_roi": 26
+      },
+      "small": {
+        "installation_reduced_manwon": 7500,
+        "net_annual_saving_manwon": 1125,
+        "payback_years": 6.7,
+        "five_year_roi": -25
+      }
+    }
+  }
+}

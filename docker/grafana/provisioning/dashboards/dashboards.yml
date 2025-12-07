@@ -1,0 +1,17 @@
+# Grafana Dashboards Provisioning
+# KAIST Sludge AI Platform
+
+apiVersion: 1
+
+providers:
+  - name: 'sludge-ai-dashboards'
+    orgId: 1
+    folder: 'Sludge AI'
+    folderUid: 'sludge-ai'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

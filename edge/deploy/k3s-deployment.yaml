@@ -1,0 +1,492 @@
+# =============================================================================
+# SludgeAI Edge Computing - K3s Deployment Configuration
+# Lightweight Kubernetes for Edge Devices
+# =============================================================================
+
+# =============================================================================
+# Namespace
+# =============================================================================
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sludge-ai-edge
+  labels:
+    environment: edge
+    project: sludge-ai
+
+---
+# =============================================================================
+# ConfigMap - Edge Configuration
+# =============================================================================
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: edge-config
+  namespace: sludge-ai-edge
+data:
+  # 추론 설정
+  INFERENCE_TARGET_LATENCY_MS: "10"
+  INFERENCE_MAX_BATCH_SIZE: "16"
+  INFERENCE_INTRA_OP_THREADS: "2"
+  INFERENCE_INTER_OP_THREADS: "1"
+
+  # 모델 설정
+  MODEL_DIR: "/models"
+  MODEL_CACHE_DIR: "/tmp/onnx_cache"
+
+  # 연결 설정
+  CLOUD_API_URL: "https://api.sludge.kaist.ac.kr"
+  MQTT_BROKER: "mqtt.sludge.kaist.ac.kr"
+  MQTT_PORT: "8883"
+
+  # 동기화 설정
+  SYNC_INTERVAL_SECONDS: "60"
+  OFFLINE_MODE_ENABLED: "true"
+
+---
+# =============================================================================
+# Secret - Edge Credentials
+# =============================================================================
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: edge-secrets
+  namespace: sludge-ai-edge
+type: Opaque
+stringData:
+  EDGE_DEVICE_ID: "${EDGE_DEVICE_ID}"
+  EDGE_API_KEY: "${EDGE_API_KEY}"
+  MQTT_USERNAME: "${MQTT_USERNAME}"
+  MQTT_PASSWORD: "${MQTT_PASSWORD}"
+  TLS_CA_CERT: "${TLS_CA_CERT}"
+
+---
+# =============================================================================
+# PersistentVolumeClaim - Model Storage
+# =============================================================================
+
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: model-storage
+  namespace: sludge-ai-edge
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: local-path  # K3s default
+
+---
+# =============================================================================
+# Edge Inference Deployment
+# =============================================================================
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: edge-inference
+  namespace: sludge-ai-edge
+  labels:
+    app: edge-inference
+    component: inference
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: edge-inference
+  strategy:
+    type: Recreate  # 리소스 제한으로 롤링 업데이트 불가
+  template:
+    metadata:
+      labels:
+        app: edge-inference
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+    spec:
+      containers:
+        - name: inference
+          image: sludge-ai/edge-inference:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: metrics
+              containerPort: 9090
+          envFrom:
+            - configMapRef:
+                name: edge-config
+            - secretRef:
+                name: edge-secrets
+          resources:
+            requests:
+              cpu: 500m
+              memory: 512Mi
+            limits:
+              cpu: 2000m
+              memory: 2Gi
+          volumeMounts:
+            - name: models
+              mountPath: /models
+            - name: cache
+              mountPath: /tmp/onnx_cache
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          securityContext:
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000
+
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: model-storage
+        - name: cache
+          emptyDir:
+            sizeLimit: 1Gi
+
+      nodeSelector:
+        node-role.kubernetes.io/edge: "true"
+
+      tolerations:
+        - key: "edge"
+          operator: "Exists"
+          effect: "NoSchedule"
+
+---
+# =============================================================================
+# Edge Inference Service
+# =============================================================================
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: edge-inference
+  namespace: sludge-ai-edge
+spec:
+  selector:
+    app: edge-inference
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+    - name: metrics
+      port: 9090
+      targetPort: 9090
+  type: ClusterIP
+
+---
+# =============================================================================
+# Model Sync CronJob
+# =============================================================================
+
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: model-sync
+  namespace: sludge-ai-edge
+spec:
+  schedule: "*/30 * * * *"  # 30분마다
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: sync
+              image: sludge-ai/model-sync:latest
+              envFrom:
+                - configMapRef:
+                    name: edge-config
+                - secretRef:
+                    name: edge-secrets
+              volumeMounts:
+                - name: models
+                  mountPath: /models
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+          volumes:
+            - name: models
+              persistentVolumeClaim:
+                claimName: model-storage
+          restartPolicy: OnFailure
+
+---
+# =============================================================================
+# Data Collector DaemonSet
+# =============================================================================
+
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: sensor-collector
+  namespace: sludge-ai-edge
+spec:
+  selector:
+    matchLabels:
+      app: sensor-collector
+  template:
+    metadata:
+      labels:
+        app: sensor-collector
+    spec:
+      containers:
+        - name: collector
+          image: sludge-ai/sensor-collector:latest
+          envFrom:
+            - configMapRef:
+                name: edge-config
+            - secretRef:
+                name: edge-secrets
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          ports:
+            - containerPort: 8081
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          volumeMounts:
+            - name: host-dev
+              mountPath: /dev
+              readOnly: true
+          securityContext:
+            privileged: true  # 하드웨어 접근 필요
+
+      volumes:
+        - name: host-dev
+          hostPath:
+            path: /dev
+
+      hostNetwork: true
+
+---
+# =============================================================================
+# Edge Gateway Deployment
+# =============================================================================
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: edge-gateway
+  namespace: sludge-ai-edge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: edge-gateway
+  template:
+    metadata:
+      labels:
+        app: edge-gateway
+    spec:
+      containers:
+        - name: gateway
+          image: sludge-ai/edge-gateway:latest
+          ports:
+            - containerPort: 8080
+            - containerPort: 8883  # MQTT
+          envFrom:
+            - configMapRef:
+                name: edge-config
+            - secretRef:
+                name: edge-secrets
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: edge-gateway
+  namespace: sludge-ai-edge
+spec:
+  selector:
+    app: edge-gateway
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+    - name: mqtt
+      port: 8883
+      targetPort: 8883
+  type: LoadBalancer  # 외부 접근
+
+---
+# =============================================================================
+# Offline Data Store (SQLite based)
+# =============================================================================
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: offline-store
+  namespace: sludge-ai-edge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: offline-store
+  template:
+    metadata:
+      labels:
+        app: offline-store
+    spec:
+      containers:
+        - name: store
+          image: sludge-ai/offline-store:latest
+          ports:
+            - containerPort: 8082
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: offline-data
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: offline-data
+  namespace: sludge-ai-edge
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+
+---
+# =============================================================================
+# Network Policy - Edge Security
+# =============================================================================
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: edge-network-policy
+  namespace: sludge-ai-edge
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # 내부 통신 허용
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: sludge-ai-edge
+    # 외부 게이트웨이 접근
+    - from: []
+      ports:
+        - port: 8080
+        - port: 8883
+  egress:
+    # 내부 통신
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              name: sludge-ai-edge
+    # 클라우드 API
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - port: 443
+        - port: 8883
+
+---
+# =============================================================================
+# HorizontalPodAutoscaler (리소스 기반)
+# =============================================================================
+
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: edge-inference-hpa
+  namespace: sludge-ai-edge
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: edge-inference
+  minReplicas: 1
+  maxReplicas: 3  # 엣지 환경 제한
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Pods
+      pods:
+        metric:
+          name: inference_latency_p99
+        target:
+          type: AverageValue
+          averageValue: "10"  # 10ms 목표
+
+---
+# =============================================================================
+# ServiceMonitor for Prometheus
+# =============================================================================
+
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: edge-inference-monitor
+  namespace: sludge-ai-edge
+spec:
+  selector:
+    matchLabels:
+      app: edge-inference
+  endpoints:
+    - port: metrics
+      interval: 15s
+      path: /metrics

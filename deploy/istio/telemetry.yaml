@@ -1,0 +1,244 @@
+# =============================================================================
+# SludgeAI Istio Telemetry Configuration
+# Metrics, Access Logs, Tracing
+# =============================================================================
+
+apiVersion: telemetry.istio.io/v1alpha1
+kind: Telemetry
+metadata:
+  name: sludgeai-telemetry
+  namespace: sludge-ai
+spec:
+  # Access Logging
+  accessLogging:
+    - providers:
+        - name: otel
+      filter:
+        expression: response.code >= 400  # Log errors
+
+  # Tracing Configuration
+  tracing:
+    - providers:
+        - name: otel-tracing
+      randomSamplingPercentage: 10.0  # 10% sampling
+      customTags:
+        environment:
+          literal:
+            value: production
+        version:
+          header:
+            name: x-app-version
+            defaultValue: "unknown"
+
+  # Metrics
+  metrics:
+    - providers:
+        - name: prometheus
+      overrides:
+        - match:
+            mode: CLIENT_AND_SERVER
+          tagOverrides:
+            request_host:
+              operation: UPSERT
+            destination_service:
+              operation: UPSERT
+
+---
+# =============================================================================
+# Custom Metrics for ML Inference
+# =============================================================================
+
+apiVersion: telemetry.istio.io/v1alpha1
+kind: Telemetry
+metadata:
+  name: ml-inference-metrics
+  namespace: sludge-ai
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: ml-serving
+  metrics:
+    - providers:
+        - name: prometheus
+      overrides:
+        - match:
+            metric: REQUEST_DURATION
+            mode: SERVER
+          tagOverrides:
+            model_name:
+              operation: UPSERT
+            model_version:
+              operation: UPSERT
+            batch_size:
+              operation: UPSERT
+
+---
+# =============================================================================
+# Enhanced Tracing for Critical Paths
+# =============================================================================
+
+apiVersion: telemetry.istio.io/v1alpha1
+kind: Telemetry
+metadata:
+  name: control-path-tracing
+  namespace: sludge-ai
+spec:
+  selector:
+    matchLabels:
+      app: control-service
+  tracing:
+    - providers:
+        - name: otel-tracing
+      randomSamplingPercentage: 100.0  # 100% for control path
+      customTags:
+        control_type:
+          header:
+            name: x-control-type
+        priority:
+          header:
+            name: x-priority
+            defaultValue: "normal"
+
+---
+# =============================================================================
+# Prometheus ServiceMonitor
+# =============================================================================
+
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: istio-mesh
+  namespace: sludge-ai
+  labels:
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sludgeai
+  namespaceSelector:
+    matchNames:
+      - sludge-ai
+  endpoints:
+    - port: http-envoy-prom
+      path: /stats/prometheus
+      interval: 15s
+
+---
+# =============================================================================
+# PrometheusRule for Istio Metrics Alerts
+# =============================================================================
+
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: istio-alerts
+  namespace: sludge-ai
+spec:
+  groups:
+    - name: istio.rules
+      rules:
+        # High Error Rate
+        - alert: IstioHighErrorRate
+          expr: |
+            sum(rate(istio_requests_total{
+              reporter="destination",
+              destination_service_namespace="sludge-ai",
+              response_code=~"5.."
+            }[5m])) /
+            sum(rate(istio_requests_total{
+              reporter="destination",
+              destination_service_namespace="sludge-ai"
+            }[5m])) > 0.05
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "High error rate detected in service mesh"
+            description: "Error rate is above 5% for the last 2 minutes"
+
+        # High Latency
+        - alert: IstioHighLatency
+          expr: |
+            histogram_quantile(0.99, sum(rate(istio_request_duration_milliseconds_bucket{
+              reporter="destination",
+              destination_service_namespace="sludge-ai"
+            }[5m])) by (le, destination_service_name)) > 1000
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High latency detected"
+            description: "P99 latency is above 1 second"
+
+        # Control Path Latency
+        - alert: ControlPathHighLatency
+          expr: |
+            histogram_quantile(0.99, sum(rate(istio_request_duration_milliseconds_bucket{
+              reporter="destination",
+              destination_service_name="control-service"
+            }[1m])) by (le)) > 100
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Control path latency too high"
+            description: "P99 latency for control service is above 100ms"
+
+        # Circuit Breaker Open
+        - alert: IstioCircuitBreakerOpen
+          expr: |
+            sum(envoy_cluster_outlier_detection_ejections_active{
+              cluster_name=~".*sludge-ai.*"
+            }) > 0
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Circuit breaker is open"
+            description: "Endpoints have been ejected from load balancing"
+
+        # mTLS Failures
+        - alert: IstioMTLSFailures
+          expr: |
+            sum(rate(istio_tcp_connections_closed_total{
+              reporter="destination",
+              destination_service_namespace="sludge-ai",
+              response_flags=~".*U.*"
+            }[5m])) > 0
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "mTLS handshake failures detected"
+
+---
+# =============================================================================
+# Kiali Configuration
+# =============================================================================
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kiali-config
+  namespace: istio-system
+data:
+  config.yaml: |
+    auth:
+      strategy: token
+    external_services:
+      prometheus:
+        url: http://prometheus.monitoring:9090
+      tracing:
+        enabled: true
+        in_cluster_url: http://jaeger-query.tracing:16686
+        url: https://jaeger.sludge.kaist.ac.kr
+      grafana:
+        enabled: true
+        in_cluster_url: http://grafana.monitoring:3000
+        url: https://grafana.sludge.kaist.ac.kr
+    server:
+      web_root: /kiali
+    deployment:
+      accessible_namespaces:
+        - sludge-ai
+        - istio-system

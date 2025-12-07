@@ -1,0 +1,219 @@
+{
+  "metadata": {
+    "last_updated": "2024-12-07",
+    "source": "환경부, 산업통상자원부, 중소벤처기업부",
+    "evidence_references": ["GOV-003", "GOV-004"]
+  },
+  "carbon_neutrality": {
+    "_evidence": "2050 탄소중립녹색성장위원회 공식 발표자료 (GOV-003, GOV-004)",
+    "2050_goal": {
+      "description": "2050 탄소중립 달성",
+      "legislation": "탄소중립기본법 (2022년 시행)",
+      "impact_on_business": "high",
+      "opportunities": [
+        "에너지 효율화 솔루션 수요 증가",
+        "탄소 감축 실적 인정",
+        "녹색 금융 접근성 향상"
+      ]
+    },
+    "2030_ndc": {
+      "description": "2030년까지 2018년 대비 40% 감축",
+      "_evidence": "탄소중립위원회: 연평균 감축률 4.17%/년, 주요국 대비 도전적 목표 (GOV-003)",
+      "sector_targets": {
+        "폐기물": "46.8% 감축 (매립지 메탄가스 회수로 1.5백만톤)",
+        "산업": "14.5% 감축",
+        "건물": "32.8% 감축",
+        "전환": "45.9% 감축 (가장 높음)"
+      },
+      "key_strategies": [
+        "폐기물 감량 및 재활용 확대",
+        "바이오 플라스틱 대체",
+        "CCUS 기술 상용화",
+        "그린수소 활용 확대"
+      ],
+      "relevance": "폐기물 부문 감축 목표에 직접 기여"
+    }
+  },
+  "environmental_policies": {
+    "sludge_management": {
+      "policy_name": "하수슬러지 자원화 기본계획",
+      "period": "2021-2030",
+      "goals": [
+        "슬러지 재활용률 70% 달성",
+        "해양배출 금지 (이미 시행)",
+        "에너지 자립률 50%"
+      ],
+      "budget_billion_won": 5000,
+      "impact": "슬러지 처리 효율화 투자 증가 예상"
+    },
+    "water_reuse": {
+      "policy_name": "물재이용 기본계획",
+      "target": "2030년까지 물재이용률 8%",
+      "related_investment": "하수처리 시설 현대화"
+    }
+  },
+  "support_programs": {
+    "technology_development": [
+      {
+        "name": "환경기술개발사업",
+        "agency": "환경부",
+        "budget_billion_won": 300,
+        "support_rate": 0.75,
+        "max_per_project_billion": 5,
+        "duration_years": 3,
+        "eligibility": ["중소기업", "연구기관"],
+        "focus_areas": ["온실가스 감축", "자원순환"]
+      },
+      {
+        "name": "그린뉴딜 기술개발",
+        "agency": "산업통상자원부",
+        "budget_billion_won": 500,
+        "support_rate": 0.70,
+        "max_per_project_billion": 10,
+        "duration_years": 5,
+        "eligibility": ["기업", "컨소시엄"],
+        "focus_areas": ["청정에너지", "스마트그린"]
+      }
+    ],
+    "facility_investment": [
+      {
+        "name": "환경설비 투자 세액공제",
+        "type": "세제 혜택",
+        "benefit": "투자금액의 10% 세액공제",
+        "conditions": ["환경설비 인증 필요"]
+      },
+      {
+        "name": "녹색채권 발행 지원",
+        "type": "금융 지원",
+        "benefit": "발행 비용 지원 + 금리 우대",
+        "conditions": ["녹색 프로젝트 인증"]
+      }
+    ],
+    "startup_specific": [
+      {
+        "name": "환경 분야 창업지원",
+        "agency": "환경부",
+        "budget_billion_won": 30,
+        "max_per_company_manwon": 10000,
+        "focus": "환경기술 스타트업"
+      },
+      {
+        "name": "K-스타트업 그랑프리",
+        "agency": "중소벤처기업부",
+        "prize_1st_manwon": 30000,
+        "benefit": "투자 연계, 홍보"
+      }
+    ]
+  },
+  "certifications": {
+    "environmental": [
+      {
+        "name": "환경표지 인증",
+        "issuer": "환경부 (한국환경산업기술원)",
+        "validity_years": 3,
+        "benefits": ["공공조달 가점", "소비자 신뢰"],
+        "requirements": ["환경성 검증", "품질 기준 충족"]
+      },
+      {
+        "name": "녹색기술 인증",
+        "issuer": "산업부 (한국산업기술진흥원)",
+        "validity_years": 3,
+        "benefits": ["R&D 지원 우대", "금융 우대", "공공조달 가점"],
+        "requirements": ["기술 혁신성", "환경 개선 효과"]
+      },
+      {
+        "name": "환경신기술 인증 (NET)",
+        "issuer": "환경부",
+        "validity_years": 5,
+        "benefits": ["공공기관 우선 구매", "기술료 면제"],
+        "requirements": ["신규성", "환경 개선 효과", "경제성"]
+      }
+    ],
+    "technology": [
+      {
+        "name": "신기술(NET) 인증",
+        "issuer": "산업부",
+        "validity_years": 5,
+        "benefits": ["공공조달 수의계약", "기술료 면제"]
+      },
+      {
+        "name": "신제품(NEP) 인증",
+        "issuer": "산업부",
+        "validity_years": 3,
+        "benefits": ["공공기관 우선 구매 20%"]
+      }
+    ]
+  },
+  "public_procurement": {
+    "preferential_policies": [
+      {
+        "name": "혁신제품 지정",
+        "benefit": "수의계약 가능, 가격 외 평가",
+        "process": "조달청 심사",
+        "timeline_months": 3
+      },
+      {
+        "name": "중소기업 제품 공공구매",
+        "benefit": "공공기관 중소기업 제품 구매 의무 (50%)",
+        "eligibility": "중소기업 확인서"
+      },
+      {
+        "name": "녹색제품 구매의무",
+        "benefit": "공공기관 녹색제품 구매 의무",
+        "eligibility": "환경표지/녹색인증"
+      }
+    ],
+    "key_buyers": [
+      {
+        "name": "K-water (한국수자원공사)",
+        "annual_procurement_billion": 300,
+        "relevance": "수처리 및 슬러지 관련 발주"
+      },
+      {
+        "name": "지방자치단체",
+        "note": "하수처리장 운영 주체",
+        "decision_process": "지방의회 예산 승인"
+      },
+      {
+        "name": "한국환경공단",
+        "role": "환경시설 운영 위탁"
+      }
+    ]
+  },
+  "regulatory_considerations": {
+    "data_privacy": {
+      "law": "개인정보보호법",
+      "impact": "시설 데이터는 개인정보 아님, 리스크 낮음",
+      "action": "시설 운영 데이터 보안 정책 필요"
+    },
+    "ai_regulations": {
+      "status": "명확한 규제 없음 (2024년 기준)",
+      "trend": "EU AI Act 등 해외 동향 주시",
+      "risk": "low",
+      "action": "AI 윤리 가이드라인 준수"
+    },
+    "environmental_standards": {
+      "sludge_discharge": "하수도법 시행규칙",
+      "emission_limits": "대기환경보전법",
+      "compliance": "고객사 책임 (우리 솔루션은 준수 지원)"
+    }
+  },
+  "incentive_timeline": {
+    "2025": [
+      "환경신기술 인증 신청",
+      "예비창업패키지 지원"
+    ],
+    "2026": [
+      "녹색기술 인증 획득",
+      "환경기술개발사업 참여"
+    ],
+    "2027": [
+      "혁신제품 지정 신청",
+      "탄소 감축 실적 등록"
+    ],
+    "2028": [
+      "공공조달 본격 진입",
+      "해외 인증 추진"
+    ]
+  }
+}

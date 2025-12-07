@@ -1,0 +1,455 @@
+# =============================================================================
+# KAIST AI Sludge Drying Optimization Platform - Helm Values
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Global Settings
+# -----------------------------------------------------------------------------
+global:
+  environment: production  # development, staging, production
+  imageRegistry: ""
+  imagePullSecrets: []
+  storageClass: ""
+
+# -----------------------------------------------------------------------------
+# API Server Configuration
+# -----------------------------------------------------------------------------
+api:
+  replicaCount: 3
+
+  image:
+    repository: kaist-ai/sludge-api
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    port: 8000
+    annotations: {}
+
+  ingress:
+    enabled: true
+    className: nginx
+    annotations:
+      kubernetes.io/tls-acme: "true"
+      nginx.ingress.kubernetes.io/ssl-redirect: "true"
+      nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+      nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+      nginx.ingress.kubernetes.io/proxy-send-timeout: "300"
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+    hosts:
+      - host: api.sludge-ai.kaist.ac.kr
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: sludge-ai-tls
+        hosts:
+          - api.sludge-ai.kaist.ac.kr
+
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: 2000m
+      memory: 4Gi
+
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 80
+    behavior:
+      scaleUp:
+        stabilizationWindowSeconds: 60
+        policies:
+          - type: Pods
+            value: 2
+            periodSeconds: 60
+      scaleDown:
+        stabilizationWindowSeconds: 300
+        policies:
+          - type: Percent
+            value: 10
+            periodSeconds: 60
+
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 2
+
+  nodeSelector: {}
+  tolerations: []
+  affinity:
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            labelSelector:
+              matchExpressions:
+                - key: app.kubernetes.io/name
+                  operator: In
+                  values:
+                    - sludge-ai-api
+            topologyKey: kubernetes.io/hostname
+
+  env:
+    - name: ENVIRONMENT
+      value: production
+    - name: LOG_LEVEL
+      value: INFO
+    - name: WORKERS
+      value: "4"
+
+  envFrom:
+    - secretRef:
+        name: sludge-ai-secrets
+    - configMapRef:
+        name: sludge-ai-config
+
+  livenessProbe:
+    httpGet:
+      path: /health
+      port: http
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  readinessProbe:
+    httpGet:
+      path: /health
+      port: http
+    initialDelaySeconds: 10
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+  startupProbe:
+    httpGet:
+      path: /health
+      port: http
+    initialDelaySeconds: 10
+    periodSeconds: 5
+    failureThreshold: 30
+
+# -----------------------------------------------------------------------------
+# Edge AI Worker Configuration
+# -----------------------------------------------------------------------------
+edge:
+  enabled: true
+  replicaCount: 2
+
+  image:
+    repository: kaist-ai/sludge-edge
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+
+  # GPU 지원
+  gpu:
+    enabled: false
+    count: 1
+    type: nvidia.com/gpu
+
+# -----------------------------------------------------------------------------
+# AI Training Worker Configuration
+# -----------------------------------------------------------------------------
+training:
+  enabled: false
+
+  image:
+    repository: kaist-ai/sludge-training
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+
+  resources:
+    requests:
+      cpu: 2000m
+      memory: 8Gi
+    limits:
+      cpu: 8000m
+      memory: 32Gi
+      nvidia.com/gpu: 1
+
+  persistence:
+    enabled: true
+    size: 100Gi
+    storageClass: ""
+    accessModes:
+      - ReadWriteOnce
+
+# -----------------------------------------------------------------------------
+# Web Dashboard Configuration
+# -----------------------------------------------------------------------------
+web:
+  enabled: true
+  replicaCount: 2
+
+  image:
+    repository: kaist-ai/sludge-web
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    port: 3000
+
+  ingress:
+    enabled: true
+    className: nginx
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+    hosts:
+      - host: sludge-ai.kaist.ac.kr
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: sludge-web-tls
+        hosts:
+          - sludge-ai.kaist.ac.kr
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+# -----------------------------------------------------------------------------
+# Redis Configuration
+# -----------------------------------------------------------------------------
+redis:
+  enabled: true
+  architecture: replication
+  auth:
+    enabled: true
+    existingSecret: sludge-ai-redis-secret
+    existingSecretPasswordKey: redis-password
+  master:
+    persistence:
+      enabled: true
+      size: 8Gi
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+  replica:
+    replicaCount: 2
+    persistence:
+      enabled: true
+      size: 8Gi
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+
+# -----------------------------------------------------------------------------
+# PostgreSQL Configuration
+# -----------------------------------------------------------------------------
+postgresql:
+  enabled: true
+  auth:
+    existingSecret: sludge-ai-postgresql-secret
+    secretKeys:
+      adminPasswordKey: postgres-password
+      userPasswordKey: password
+    database: sludge_ai
+    username: sludge_user
+  primary:
+    persistence:
+      enabled: true
+      size: 50Gi
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        cpu: 1000m
+        memory: 2Gi
+  readReplicas:
+    replicaCount: 2
+    persistence:
+      enabled: true
+      size: 50Gi
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+
+# -----------------------------------------------------------------------------
+# Monitoring Configuration
+# -----------------------------------------------------------------------------
+monitoring:
+  enabled: true
+
+  serviceMonitor:
+    enabled: true
+    interval: 30s
+    scrapeTimeout: 10s
+    labels:
+      release: prometheus
+
+  prometheusRule:
+    enabled: true
+    labels:
+      release: prometheus
+    rules:
+      - alert: SludgeAIHighErrorRate
+        expr: |
+          sum(rate(http_requests_total{job="sludge-ai-api",status=~"5.."}[5m])) /
+          sum(rate(http_requests_total{job="sludge-ai-api"}[5m])) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is above 1% for the last 5 minutes"
+
+      - alert: SludgeAIHighLatency
+        expr: |
+          histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job="sludge-ai-api"}[5m])) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High latency detected"
+          description: "P95 latency is above 500ms"
+
+      - alert: SludgeAIPodNotReady
+        expr: |
+          kube_pod_status_ready{namespace="sludge-ai",condition="true"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Pod not ready"
+          description: "Pod {{ $labels.pod }} is not ready"
+
+      - alert: SludgeAIHighMemoryUsage
+        expr: |
+          container_memory_usage_bytes{namespace="sludge-ai"} /
+          container_spec_memory_limit_bytes{namespace="sludge-ai"} > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage"
+          description: "Memory usage is above 90%"
+
+      - alert: SludgeAIAnomalyDetected
+        expr: |
+          sludge_ai_anomaly_score > 0.8
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Anomaly detected in sludge drying process"
+          description: "Anomaly score is {{ $value }}"
+
+      - alert: SludgeAIHighTemperature
+        expr: |
+          sludge_ai_dryer_temperature_celsius > 180
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High dryer temperature"
+          description: "Dryer temperature is {{ $value }}°C"
+
+  grafana:
+    enabled: true
+    dashboards:
+      - name: sludge-ai-overview
+        folder: "Sludge AI"
+
+# -----------------------------------------------------------------------------
+# Security Configuration
+# -----------------------------------------------------------------------------
+security:
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+
+  networkPolicy:
+    enabled: true
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                name: ingress-nginx
+        ports:
+          - protocol: TCP
+            port: 8000
+      - from:
+          - podSelector:
+              matchLabels:
+                app.kubernetes.io/name: prometheus
+        ports:
+          - protocol: TCP
+            port: 8000
+
+# -----------------------------------------------------------------------------
+# ConfigMap Data
+# -----------------------------------------------------------------------------
+config:
+  API_HOST: "0.0.0.0"
+  API_PORT: "8000"
+  LOG_FORMAT: "json"
+  CORS_ORIGINS: "https://sludge-ai.kaist.ac.kr"
+  RATE_LIMIT_PER_MINUTE: "60"
+  PREDICTION_HORIZON_MAX: "72"
+  SIMULATION_HORIZON_MAX: "480"
+  CACHE_TTL_SECONDS: "300"
+  MODEL_PATH: "/models"
+  ONNX_MODEL_PATH: "/models/onnx"
+
+# -----------------------------------------------------------------------------
+# Secrets (base64 encoded in production)
+# -----------------------------------------------------------------------------
+secrets:
+  create: true
+  # 실제 배포 시 외부 Secret Manager 사용 권장
+  # AWS Secrets Manager, HashiCorp Vault 등
+  data:
+    JWT_SECRET_KEY: ""  # Generate with: openssl rand -hex 32
+    API_KEY_SALT: ""
+    DATABASE_URL: ""
+    REDIS_URL: ""
+    MLFLOW_TRACKING_URI: ""
+    SENTRY_DSN: ""
+
+# -----------------------------------------------------------------------------
+# Service Account
+# -----------------------------------------------------------------------------
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+# -----------------------------------------------------------------------------
+# Extra Manifests
+# -----------------------------------------------------------------------------
+extraManifests: []

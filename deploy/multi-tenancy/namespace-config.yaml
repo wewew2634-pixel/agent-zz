@@ -1,0 +1,720 @@
+# =============================================================================
+# SludgeAI Multi-Tenancy - Namespace Configuration
+# Tenant Isolation with ResourceQuota and LimitRange
+# =============================================================================
+
+# =============================================================================
+# Hierarchical Namespace Controller (HNC) Configuration
+# =============================================================================
+
+apiVersion: hnc.x-k8s.io/v1alpha2
+kind: HierarchyConfiguration
+metadata:
+  name: hierarchy
+  namespace: sludge-ai
+spec:
+  parent: ""
+  allowCascadingDeletion: false
+
+---
+# =============================================================================
+# Base Namespace - SludgeAI Platform
+# =============================================================================
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sludge-ai
+  labels:
+    # Hierarchical labels
+    hnc.x-k8s.io/included-namespace: "true"
+    # Pod Security Standards
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+    # Project labels
+    project: sludge-ai
+    environment: production
+    cost-center: ai-platform
+  annotations:
+    description: "KAIST AI Sludge Drying Optimization Platform - Production"
+    owner: "ai-platform-team@kaist.ac.kr"
+    budget-alert-threshold: "80"
+
+---
+# =============================================================================
+# Tenant Namespaces
+# =============================================================================
+
+# Tenant: KAIST Research Lab
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sludge-ai-kaist
+  labels:
+    hnc.x-k8s.io/included-namespace: "true"
+    pod-security.kubernetes.io/enforce: restricted
+    tenant: kaist-research
+    project: sludge-ai
+    environment: production
+    tier: premium
+  annotations:
+    hnc.x-k8s.io/subnamespace-of: sludge-ai
+    tenant-admin: "research-admin@kaist.ac.kr"
+    max-namespaces: "5"
+
+---
+# Tenant: K-water Operations
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sludge-ai-kwater
+  labels:
+    hnc.x-k8s.io/included-namespace: "true"
+    pod-security.kubernetes.io/enforce: restricted
+    tenant: kwater-operations
+    project: sludge-ai
+    environment: production
+    tier: standard
+  annotations:
+    hnc.x-k8s.io/subnamespace-of: sludge-ai
+    tenant-admin: "ops-admin@kwater.or.kr"
+    max-namespaces: "3"
+
+---
+# Tenant: Municipal Facilities
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sludge-ai-municipal
+  labels:
+    hnc.x-k8s.io/included-namespace: "true"
+    pod-security.kubernetes.io/enforce: baseline
+    tenant: municipal-facilities
+    project: sludge-ai
+    environment: production
+    tier: basic
+  annotations:
+    hnc.x-k8s.io/subnamespace-of: sludge-ai
+    tenant-admin: "facility-admin@gov.kr"
+    max-namespaces: "10"
+
+---
+# Tenant: Edge Devices
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sludge-ai-edge
+  labels:
+    hnc.x-k8s.io/included-namespace: "true"
+    pod-security.kubernetes.io/enforce: baseline  # Edge needs more flexibility
+    tenant: edge-devices
+    project: sludge-ai
+    environment: edge
+    tier: edge
+  annotations:
+    hnc.x-k8s.io/subnamespace-of: sludge-ai
+    tenant-admin: "edge-admin@kaist.ac.kr"
+
+---
+# =============================================================================
+# ResourceQuota - Premium Tier (KAIST Research)
+# =============================================================================
+
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: premium-tier-quota
+  namespace: sludge-ai-kaist
+spec:
+  hard:
+    # Compute Resources
+    requests.cpu: "32"
+    requests.memory: "64Gi"
+    limits.cpu: "64"
+    limits.memory: "128Gi"
+
+    # GPU Resources
+    requests.nvidia.com/gpu: "4"
+    limits.nvidia.com/gpu: "8"
+
+    # Storage
+    requests.storage: "500Gi"
+    persistentvolumeclaims: "20"
+
+    # Object Counts
+    pods: "100"
+    services: "30"
+    secrets: "50"
+    configmaps: "50"
+    replicationcontrollers: "20"
+
+    # Workload Resources
+    count/deployments.apps: "30"
+    count/statefulsets.apps: "10"
+    count/jobs.batch: "50"
+    count/cronjobs.batch: "10"
+
+    # Networking
+    services.loadbalancers: "5"
+    services.nodeports: "10"
+
+---
+# =============================================================================
+# ResourceQuota - Standard Tier (K-water)
+# =============================================================================
+
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: standard-tier-quota
+  namespace: sludge-ai-kwater
+spec:
+  hard:
+    # Compute Resources
+    requests.cpu: "16"
+    requests.memory: "32Gi"
+    limits.cpu: "32"
+    limits.memory: "64Gi"
+
+    # No GPU for standard tier
+    requests.nvidia.com/gpu: "0"
+
+    # Storage
+    requests.storage: "200Gi"
+    persistentvolumeclaims: "10"
+
+    # Object Counts
+    pods: "50"
+    services: "15"
+    secrets: "25"
+    configmaps: "25"
+
+    # Workload Resources
+    count/deployments.apps: "15"
+    count/statefulsets.apps: "5"
+    count/jobs.batch: "20"
+    count/cronjobs.batch: "5"
+
+    # Networking
+    services.loadbalancers: "2"
+    services.nodeports: "5"
+
+---
+# =============================================================================
+# ResourceQuota - Basic Tier (Municipal)
+# =============================================================================
+
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: basic-tier-quota
+  namespace: sludge-ai-municipal
+spec:
+  hard:
+    # Compute Resources
+    requests.cpu: "8"
+    requests.memory: "16Gi"
+    limits.cpu: "16"
+    limits.memory: "32Gi"
+
+    # Storage
+    requests.storage: "100Gi"
+    persistentvolumeclaims: "5"
+
+    # Object Counts
+    pods: "25"
+    services: "10"
+    secrets: "15"
+    configmaps: "15"
+
+    # Workload Resources
+    count/deployments.apps: "10"
+    count/statefulsets.apps: "3"
+    count/jobs.batch: "10"
+    count/cronjobs.batch: "3"
+
+    # Networking - No LoadBalancer for basic
+    services.loadbalancers: "0"
+    services.nodeports: "3"
+
+---
+# =============================================================================
+# ResourceQuota - Edge Tier
+# =============================================================================
+
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: edge-tier-quota
+  namespace: sludge-ai-edge
+spec:
+  hard:
+    # Lightweight resources for edge
+    requests.cpu: "4"
+    requests.memory: "8Gi"
+    limits.cpu: "8"
+    limits.memory: "16Gi"
+
+    # Local storage only
+    requests.storage: "50Gi"
+    persistentvolumeclaims: "5"
+
+    # Minimal object counts
+    pods: "20"
+    services: "5"
+    secrets: "10"
+    configmaps: "10"
+
+    # Edge workloads
+    count/deployments.apps: "5"
+    count/daemonsets.apps: "3"
+
+---
+# =============================================================================
+# LimitRange - Premium Tier
+# =============================================================================
+
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: premium-tier-limits
+  namespace: sludge-ai-kaist
+spec:
+  limits:
+    # Container Limits
+    - type: Container
+      default:
+        cpu: "1"
+        memory: "2Gi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "256Mi"
+      min:
+        cpu: "50m"
+        memory: "64Mi"
+      max:
+        cpu: "8"
+        memory: "32Gi"
+      maxLimitRequestRatio:
+        cpu: "10"
+        memory: "4"
+
+    # Pod Limits
+    - type: Pod
+      min:
+        cpu: "50m"
+        memory: "64Mi"
+      max:
+        cpu: "16"
+        memory: "64Gi"
+
+    # PVC Limits
+    - type: PersistentVolumeClaim
+      min:
+        storage: "1Gi"
+      max:
+        storage: "100Gi"
+
+---
+# =============================================================================
+# LimitRange - Standard Tier
+# =============================================================================
+
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: standard-tier-limits
+  namespace: sludge-ai-kwater
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: "500m"
+        memory: "1Gi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "256Mi"
+      min:
+        cpu: "50m"
+        memory: "64Mi"
+      max:
+        cpu: "4"
+        memory: "16Gi"
+      maxLimitRequestRatio:
+        cpu: "5"
+        memory: "4"
+
+    - type: Pod
+      max:
+        cpu: "8"
+        memory: "32Gi"
+
+    - type: PersistentVolumeClaim
+      min:
+        storage: "1Gi"
+      max:
+        storage: "50Gi"
+
+---
+# =============================================================================
+# LimitRange - Basic Tier
+# =============================================================================
+
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: basic-tier-limits
+  namespace: sludge-ai-municipal
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: "250m"
+        memory: "512Mi"
+      defaultRequest:
+        cpu: "50m"
+        memory: "128Mi"
+      min:
+        cpu: "25m"
+        memory: "32Mi"
+      max:
+        cpu: "2"
+        memory: "8Gi"
+      maxLimitRequestRatio:
+        cpu: "4"
+        memory: "4"
+
+    - type: Pod
+      max:
+        cpu: "4"
+        memory: "16Gi"
+
+    - type: PersistentVolumeClaim
+      min:
+        storage: "1Gi"
+      max:
+        storage: "20Gi"
+
+---
+# =============================================================================
+# LimitRange - Edge Tier
+# =============================================================================
+
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: edge-tier-limits
+  namespace: sludge-ai-edge
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: "200m"
+        memory: "256Mi"
+      defaultRequest:
+        cpu: "50m"
+        memory: "64Mi"
+      min:
+        cpu: "10m"
+        memory: "32Mi"
+      max:
+        cpu: "2"
+        memory: "4Gi"
+
+    - type: PersistentVolumeClaim
+      max:
+        storage: "10Gi"
+
+---
+# =============================================================================
+# NetworkPolicy - Tenant Isolation
+# =============================================================================
+
+# Default Deny All for Premium Tenant
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: sludge-ai-kaist
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+
+---
+# Allow Internal Communication within Tenant
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-same-namespace
+  namespace: sludge-ai-kaist
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              tenant: kaist-research
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              tenant: kaist-research
+
+---
+# Allow DNS Resolution
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: sludge-ai-kaist
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+
+---
+# Allow Access to Shared Services
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-shared-services
+  namespace: sludge-ai-kaist
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    # Allow access to shared platform services
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              project: sludge-ai
+              tier: shared-services
+      ports:
+        - protocol: TCP
+          port: 5432  # PostgreSQL
+        - protocol: TCP
+          port: 6379  # Redis
+        - protocol: TCP
+          port: 9092  # Kafka
+
+---
+# =============================================================================
+# RBAC - Tenant Admin Role
+# =============================================================================
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tenant-admin
+  namespace: sludge-ai-kaist
+rules:
+  # Full access to workloads
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets", "daemonsets", "replicasets"]
+    verbs: ["*"]
+
+  # Full access to batch workloads
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["*"]
+
+  # Core resources
+  - apiGroups: [""]
+    resources: ["pods", "services", "configmaps", "secrets", "persistentvolumeclaims"]
+    verbs: ["*"]
+
+  # Read-only for events and logs
+  - apiGroups: [""]
+    resources: ["pods/log", "events"]
+    verbs: ["get", "list", "watch"]
+
+  # Port-forward and exec
+  - apiGroups: [""]
+    resources: ["pods/portforward", "pods/exec"]
+    verbs: ["create"]
+
+  # Service accounts
+  - apiGroups: [""]
+    resources: ["serviceaccounts"]
+    verbs: ["get", "list", "create", "update"]
+
+  # Autoscaling
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["*"]
+
+  # Network policies (view only)
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["get", "list", "watch"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tenant-admin-binding
+  namespace: sludge-ai-kaist
+subjects:
+  - kind: Group
+    name: kaist-research-admins
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: tenant-admin
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# =============================================================================
+# RBAC - Tenant Developer Role
+# =============================================================================
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tenant-developer
+  namespace: sludge-ai-kaist
+rules:
+  # Read/Update workloads
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+
+  # Full access to pods for debugging
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch", "delete"]
+
+  # Read configs
+  - apiGroups: [""]
+    resources: ["configmaps", "secrets"]
+    verbs: ["get", "list", "watch"]
+
+  # Logs and events
+  - apiGroups: [""]
+    resources: ["pods/log", "events"]
+    verbs: ["get", "list", "watch"]
+
+  # Port-forward only (no exec)
+  - apiGroups: [""]
+    resources: ["pods/portforward"]
+    verbs: ["create"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tenant-developer-binding
+  namespace: sludge-ai-kaist
+subjects:
+  - kind: Group
+    name: kaist-research-developers
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: tenant-developer
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# =============================================================================
+# RBAC - Tenant Viewer Role
+# =============================================================================
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tenant-viewer
+  namespace: sludge-ai-kaist
+rules:
+  # Read-only access to all resources
+  - apiGroups: ["", "apps", "batch", "autoscaling", "networking.k8s.io"]
+    resources: ["*"]
+    verbs: ["get", "list", "watch"]
+
+---
+# =============================================================================
+# Priority Classes for Tenant Workloads
+# =============================================================================
+
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: sludge-ai-critical
+value: 1000000
+globalDefault: false
+description: "Critical SludgeAI platform components"
+preemptionPolicy: PreemptLowerPriority
+
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: tenant-premium
+value: 100000
+globalDefault: false
+description: "Premium tenant workloads"
+preemptionPolicy: PreemptLowerPriority
+
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: tenant-standard
+value: 50000
+globalDefault: false
+description: "Standard tenant workloads"
+preemptionPolicy: PreemptLowerPriority
+
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: tenant-basic
+value: 10000
+globalDefault: true
+description: "Basic tenant workloads"
+preemptionPolicy: PreemptLowerPriority
+
+---
+# =============================================================================
+# Pod Disruption Budgets
+# =============================================================================
+
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: critical-services-pdb
+  namespace: sludge-ai-kaist
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      tier: critical
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: inference-pdb
+  namespace: sludge-ai-kaist
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: inference-service

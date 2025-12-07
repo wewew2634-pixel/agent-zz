@@ -1,0 +1,777 @@
+# =============================================================================
+# SludgeAI Progressive Delivery - Argo Rollouts Configuration
+# Canary & Blue-Green Deployment Strategies
+# =============================================================================
+
+# =============================================================================
+# API Gateway - Canary Rollout
+# =============================================================================
+
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: api-gateway
+  namespace: sludge-ai
+  labels:
+    app: api-gateway
+    component: gateway
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: api-gateway
+  template:
+    metadata:
+      labels:
+        app: api-gateway
+        version: v1
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+    spec:
+      containers:
+        - name: api-gateway
+          image: sludge-ai/api-gateway:v1.0.0
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: metrics
+              containerPort: 9090
+          env:
+            - name: ENVIRONMENT
+              value: "production"
+            - name: LOG_LEVEL
+              value: "info"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+
+  strategy:
+    canary:
+      # Canary Service for traffic splitting
+      canaryService: api-gateway-canary
+      stableService: api-gateway-stable
+
+      # Traffic routing via Istio
+      trafficRouting:
+        istio:
+          virtualService:
+            name: api-gateway-vsvc
+            routes:
+              - primary
+          destinationRule:
+            name: api-gateway-destrule
+            canarySubsetName: canary
+            stableSubsetName: stable
+
+      # Progressive traffic steps
+      steps:
+        # Step 1: 5% canary traffic
+        - setWeight: 5
+        - pause: {duration: 5m}
+
+        # Step 2: Run analysis
+        - analysis:
+            templates:
+              - templateName: success-rate
+              - templateName: latency-check
+            args:
+              - name: service-name
+                value: api-gateway-canary
+
+        # Step 3: 25% canary traffic
+        - setWeight: 25
+        - pause: {duration: 10m}
+
+        # Step 4: Run analysis again
+        - analysis:
+            templates:
+              - templateName: success-rate
+              - templateName: latency-check
+            args:
+              - name: service-name
+                value: api-gateway-canary
+
+        # Step 5: 50% canary traffic
+        - setWeight: 50
+        - pause: {duration: 15m}
+
+        # Step 6: Final analysis before full promotion
+        - analysis:
+            templates:
+              - templateName: success-rate
+              - templateName: latency-check
+              - templateName: error-rate
+            args:
+              - name: service-name
+                value: api-gateway-canary
+
+        # Step 7: 75% canary traffic
+        - setWeight: 75
+        - pause: {duration: 10m}
+
+        # Step 8: Full promotion (100%)
+        - setWeight: 100
+
+      # Anti-affinity to spread canary and stable pods
+      antiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          weight: 100
+
+      # Maximum surge and unavailable
+      maxSurge: "25%"
+      maxUnavailable: 0
+
+      # Abort conditions
+      abortScaleDownDelaySeconds: 30
+
+      # Dynamic stable scale (scale down stable as canary scales up)
+      dynamicStableScale: true
+
+---
+# =============================================================================
+# Prediction Service - Blue-Green Rollout
+# =============================================================================
+
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: prediction-service
+  namespace: sludge-ai
+  labels:
+    app: prediction-service
+    component: ai
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: prediction-service
+  template:
+    metadata:
+      labels:
+        app: prediction-service
+        version: v1
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+    spec:
+      containers:
+        - name: prediction
+          image: sludge-ai/prediction-service:v1.0.0
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: grpc
+              containerPort: 50051
+            - name: metrics
+              containerPort: 9090
+          env:
+            - name: MODEL_VERSION
+              value: "v1.0"
+            - name: INFERENCE_THREADS
+              value: "4"
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: 2000m
+              memory: 4Gi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          volumeMounts:
+            - name: models
+              mountPath: /models
+              readOnly: true
+
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: ml-models-pvc
+
+  strategy:
+    blueGreen:
+      # Active and preview services
+      activeService: prediction-service-active
+      previewService: prediction-service-preview
+
+      # Auto-promote after successful analysis
+      autoPromotionEnabled: true
+      autoPromotionSeconds: 300  # 5 minutes
+
+      # Scale down delay
+      scaleDownDelaySeconds: 60
+      scaleDownDelayRevisionLimit: 2
+
+      # Pre-promotion analysis
+      prePromotionAnalysis:
+        templates:
+          - templateName: model-accuracy
+          - templateName: inference-latency
+        args:
+          - name: service-name
+            value: prediction-service-preview
+
+      # Post-promotion analysis
+      postPromotionAnalysis:
+        templates:
+          - templateName: error-rate
+        args:
+          - name: service-name
+            value: prediction-service-active
+
+      # Preview replicas (can be different from active)
+      previewReplicaCount: 1
+
+      # Anti-affinity
+      antiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution: {}
+
+---
+# =============================================================================
+# Control Service - Canary with Manual Gates
+# =============================================================================
+
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: control-service
+  namespace: sludge-ai
+  labels:
+    app: control-service
+    component: control
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: control-service
+  template:
+    metadata:
+      labels:
+        app: control-service
+        version: v1
+    spec:
+      containers:
+        - name: controller
+          image: sludge-ai/control-service:v1.0.0
+          ports:
+            - containerPort: 8080
+            - containerPort: 9090
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              cpu: 1000m
+              memory: 2Gi
+          env:
+            - name: RL_MODEL_PATH
+              value: "/models/rl_controller.onnx"
+            - name: SAFETY_MODE
+              value: "enabled"
+
+  strategy:
+    canary:
+      canaryService: control-service-canary
+      stableService: control-service-stable
+      steps:
+        # Step 1: 10% to canary
+        - setWeight: 10
+        - pause: {}  # Manual gate - requires approval
+
+        # Step 2: Run safety analysis
+        - analysis:
+            templates:
+              - templateName: control-safety-check
+            args:
+              - name: namespace
+                value: sludge-ai
+
+        # Step 3: 50% traffic
+        - setWeight: 50
+        - pause: {duration: 30m}
+
+        # Step 4: Final analysis
+        - analysis:
+            templates:
+              - templateName: control-safety-check
+              - templateName: success-rate
+
+        # Step 5: Full promotion
+        - setWeight: 100
+
+---
+# =============================================================================
+# Edge Inference - Experiment Rollout
+# =============================================================================
+
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: edge-inference
+  namespace: sludge-ai-edge
+  labels:
+    app: edge-inference
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: edge-inference
+  template:
+    metadata:
+      labels:
+        app: edge-inference
+    spec:
+      containers:
+        - name: inference
+          image: sludge-ai/edge-inference:v1.0.0
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: 500m
+              memory: 512Mi
+            limits:
+              cpu: 2000m
+              memory: 2Gi
+
+  strategy:
+    canary:
+      canaryService: edge-inference-canary
+      stableService: edge-inference-stable
+      steps:
+        - setWeight: 20
+        - experiment:
+            duration: 1h
+            templates:
+              - name: baseline
+                specRef: stable
+                replicas: 1
+              - name: canary
+                specRef: canary
+                replicas: 1
+            analyses:
+              - templateName: edge-performance-comparison
+                args:
+                  - name: baseline-hash
+                    valueFrom:
+                      podTemplateHashValue: Stable
+                  - name: canary-hash
+                    valueFrom:
+                      podTemplateHashValue: Latest
+        - setWeight: 100
+
+---
+# =============================================================================
+# Analysis Templates
+# =============================================================================
+
+# Success Rate Analysis
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: success-rate
+  namespace: sludge-ai
+spec:
+  args:
+    - name: service-name
+  metrics:
+    - name: success-rate
+      interval: 1m
+      count: 5
+      successCondition: result[0] >= 0.95
+      failureLimit: 3
+      provider:
+        prometheus:
+          address: http://prometheus:9090
+          query: |
+            sum(rate(http_requests_total{
+              service="{{args.service-name}}",
+              status=~"2.."
+            }[5m])) /
+            sum(rate(http_requests_total{
+              service="{{args.service-name}}"
+            }[5m]))
+
+---
+# Latency Check Analysis
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: latency-check
+  namespace: sludge-ai
+spec:
+  args:
+    - name: service-name
+  metrics:
+    - name: p99-latency
+      interval: 1m
+      count: 5
+      successCondition: result[0] < 500
+      failureLimit: 3
+      provider:
+        prometheus:
+          address: http://prometheus:9090
+          query: |
+            histogram_quantile(0.99,
+              sum(rate(http_request_duration_seconds_bucket{
+                service="{{args.service-name}}"
+              }[5m])) by (le)
+            ) * 1000
+
+    - name: p95-latency
+      interval: 1m
+      count: 5
+      successCondition: result[0] < 200
+      failureLimit: 3
+      provider:
+        prometheus:
+          address: http://prometheus:9090
+          query: |
+            histogram_quantile(0.95,
+              sum(rate(http_request_duration_seconds_bucket{
+                service="{{args.service-name}}"
+              }[5m])) by (le)
+            ) * 1000
+
+---
+# Error Rate Analysis
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: error-rate
+  namespace: sludge-ai
+spec:
+  args:
+    - name: service-name
+  metrics:
+    - name: error-rate
+      interval: 1m
+      count: 5
+      successCondition: result[0] < 0.01
+      failureLimit: 2
+      provider:
+        prometheus:
+          address: http://prometheus:9090
+          query: |
+            sum(rate(http_requests_total{
+              service="{{args.service-name}}",
+              status=~"5.."
+            }[5m])) /
+            sum(rate(http_requests_total{
+              service="{{args.service-name}}"
+            }[5m]))
+
+---
+# Model Accuracy Analysis (for ML services)
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: model-accuracy
+  namespace: sludge-ai
+spec:
+  args:
+    - name: service-name
+  metrics:
+    - name: prediction-accuracy
+      interval: 2m
+      count: 5
+      successCondition: result[0] >= 0.90
+      failureLimit: 2
+      provider:
+        prometheus:
+          address: http://prometheus:9090
+          query: |
+            avg(model_prediction_accuracy{
+              service="{{args.service-name}}"
+            })
+
+    - name: mape
+      interval: 2m
+      count: 5
+      successCondition: result[0] <= 5.0
+      failureLimit: 2
+      provider:
+        prometheus:
+          address: http://prometheus:9090
+          query: |
+            avg(model_mape{
+              service="{{args.service-name}}"
+            })
+
+---
+# Inference Latency Analysis
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: inference-latency
+  namespace: sludge-ai
+spec:
+  args:
+    - name: service-name
+  metrics:
+    - name: inference-p99
+      interval: 1m
+      count: 5
+      successCondition: result[0] < 100
+      failureLimit: 2
+      provider:
+        prometheus:
+          address: http://prometheus:9090
+          query: |
+            histogram_quantile(0.99,
+              sum(rate(inference_duration_seconds_bucket{
+                service="{{args.service-name}}"
+              }[5m])) by (le)
+            ) * 1000
+
+---
+# Control Safety Check Analysis
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: control-safety-check
+  namespace: sludge-ai
+spec:
+  args:
+    - name: namespace
+  metrics:
+    - name: safety-violations
+      interval: 5m
+      count: 3
+      successCondition: result[0] == 0
+      failureLimit: 1
+      provider:
+        prometheus:
+          address: http://prometheus:9090
+          query: |
+            sum(control_safety_violations_total{
+              namespace="{{args.namespace}}"
+            })
+
+    - name: emergency-stops
+      interval: 5m
+      count: 3
+      successCondition: result[0] == 0
+      failureLimit: 1
+      provider:
+        prometheus:
+          address: http://prometheus:9090
+          query: |
+            sum(increase(control_emergency_stops_total{
+              namespace="{{args.namespace}}"
+            }[30m]))
+
+---
+# Edge Performance Comparison
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: edge-performance-comparison
+  namespace: sludge-ai-edge
+spec:
+  args:
+    - name: baseline-hash
+    - name: canary-hash
+  metrics:
+    - name: latency-comparison
+      interval: 5m
+      count: 12
+      successCondition: result[0] <= 1.1
+      failureLimit: 3
+      provider:
+        prometheus:
+          address: http://prometheus:9090
+          query: |
+            (
+              histogram_quantile(0.95, sum(rate(
+                inference_duration_seconds_bucket{
+                  pod_template_hash="{{args.canary-hash}}"
+                }[5m]
+              )) by (le))
+            ) / (
+              histogram_quantile(0.95, sum(rate(
+                inference_duration_seconds_bucket{
+                  pod_template_hash="{{args.baseline-hash}}"
+                }[5m]
+              )) by (le))
+            )
+
+---
+# =============================================================================
+# Services for Traffic Splitting
+# =============================================================================
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway-stable
+  namespace: sludge-ai
+spec:
+  selector:
+    app: api-gateway
+  ports:
+    - port: 8080
+      targetPort: 8080
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway-canary
+  namespace: sludge-ai
+spec:
+  selector:
+    app: api-gateway
+  ports:
+    - port: 8080
+      targetPort: 8080
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prediction-service-active
+  namespace: sludge-ai
+spec:
+  selector:
+    app: prediction-service
+  ports:
+    - name: http
+      port: 8080
+    - name: grpc
+      port: 50051
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prediction-service-preview
+  namespace: sludge-ai
+spec:
+  selector:
+    app: prediction-service
+  ports:
+    - name: http
+      port: 8080
+    - name: grpc
+      port: 50051
+
+---
+# =============================================================================
+# Istio VirtualService for Traffic Splitting
+# =============================================================================
+
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: api-gateway-vsvc
+  namespace: sludge-ai
+spec:
+  hosts:
+    - api-gateway
+  http:
+    - name: primary
+      route:
+        - destination:
+            host: api-gateway-stable
+            subset: stable
+          weight: 100
+        - destination:
+            host: api-gateway-canary
+            subset: canary
+          weight: 0
+
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: api-gateway-destrule
+  namespace: sludge-ai
+spec:
+  host: api-gateway
+  subsets:
+    - name: stable
+      labels:
+        app: api-gateway
+    - name: canary
+      labels:
+        app: api-gateway
+
+---
+# =============================================================================
+# Rollout Notifications
+# =============================================================================
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argo-rollouts-notification-configmap
+  namespace: argo-rollouts
+data:
+  service.slack: |
+    token: $slack-token
+  template.rollout-completed: |
+    message: |
+      Rollout {{.rollout.metadata.name}} completed successfully!
+      New revision: {{.rollout.status.currentPodHash}}
+      Replicas: {{.rollout.status.replicas}}
+  template.rollout-aborted: |
+    message: |
+      Rollout {{.rollout.metadata.name}} was aborted!
+      Reason: Analysis failed
+      Please investigate the metrics.
+  trigger.on-rollout-completed: |
+    - send: [rollout-completed]
+  trigger.on-rollout-aborted: |
+    - send: [rollout-aborted]
+
+---
+# =============================================================================
+# Rollout Dashboard ConfigMap
+# =============================================================================
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argo-rollouts-config
+  namespace: argo-rollouts
+data:
+  # Plugin configuration
+  trafficRouterPlugins: |-
+    - name: "argoproj-labs/istio"
+      location: "https://github.com/argoproj-labs/rollouts-plugin-trafficrouter-istio/releases/download/v0.0.1/istio-plugin-linux-amd64"
+  metricProviderPlugins: |-
+    - name: "argoproj-labs/datadog"
+      location: "https://github.com/argoproj-labs/rollouts-plugin-metric-datadog/releases/download/v0.0.1/metric-plugin-linux-amd64"

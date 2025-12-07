@@ -1,0 +1,388 @@
+{
+  "metadata": {
+    "created": "2025-12-07",
+    "purpose": "사업계획서 작성을 위한 종합 시장 조사",
+    "version": "1.0"
+  },
+  "market_analysis": {
+    "domestic": {
+      "wastewater_treatment_market": {
+        "size_trillion_won": 42,
+        "cagr_percent": 4.2,
+        "source": "Expert Market Research 2024",
+        "key_drivers": [
+          "정부 물산업 육성 정책",
+          "반도체 산업 초순수 수요 증가",
+          "탄소중립 정책 강화"
+        ]
+      },
+      "sludge_treatment": {
+        "daily_generation_m3": 12700,
+        "drying_fuel_conversion_rate_percent": 42.5,
+        "major_processor_enbiocons_share_percent": 52.5,
+        "processing_cost_per_ton_won": 76000,
+        "transport_cost_per_ton_won": 35000,
+        "source": "환경부/한국환경공단 2022"
+      },
+      "water_treatment_chemicals": {
+        "size_2024_million_usd": 753.73,
+        "size_2033_million_usd": 1440.30,
+        "cagr_percent": 6.69,
+        "source": "IMARC Group 2024"
+      }
+    },
+    "global": {
+      "wastewater_treatment_ai_market": {
+        "size_2024_billion_usd": 1.37,
+        "size_2033_billion_usd": 5.12,
+        "cagr_percent": 16.2,
+        "source": "Dataintelo 2024",
+        "regional_share": {
+          "north_america_percent": 38,
+          "europe_percent": 28,
+          "asia_pacific_percent": 21,
+          "asia_pacific_cagr": 18.7
+        }
+      },
+      "ai_water_sanitation_market": {
+        "size_2024_million_usd": 300,
+        "size_2032_million_usd": 1500,
+        "cagr_percent": 25,
+        "source": "FutureDataStats 2024"
+      },
+      "biological_wastewater_treatment": {
+        "size_2032_billion_usd": 16.1,
+        "cagr_percent": 5.6,
+        "source": "Market Research 2024"
+      },
+      "water_wastewater_total_market": {
+        "size_2032_billion_usd": 1050.8,
+        "cagr_percent": 10.0,
+        "fastest_segment": "국내 폐수 (CAGR 12.5%)",
+        "source": "Wise Guy Reports 2024"
+      },
+      "key_trends_2025": [
+        "2025년까지 전 세계 공공 WWTP의 25%가 AI 도입 예상",
+        "AI 기반 폭기 최적화로 28% 에너지 절감 (4,200개 시설)",
+        "SUEZ AquaSuite NextGen: 화학약품 과투입 21% 감소, 폭기 에너지 17% 절감",
+        "2,700개 유럽 시설에서 저온 벨트 건조기 도입"
+      ]
+    }
+  },
+  "competitive_landscape": {
+    "domestic_competitors": [
+      {
+        "name": "엔바이오컨스 (EnBiocons)",
+        "position": "국내 슬러지 건조연료화 1위",
+        "market_share": "전체 건조연료화 처리량의 52.5%",
+        "capacity": "일 2,825㎥ (건조연료화 방식 중)",
+        "key_facilities": ["수도권매립지 2단계 (1,000톤/일)", "인천", "부산", "구미 등 6개소"],
+        "technology": "자체 개발 건조연료화 기술",
+        "strength": "대규모 시설 운영 경험",
+        "weakness": "AI 최적화 기술 부재"
+      },
+      {
+        "name": "한라산업개발",
+        "position": "국내 최대 환경/에너지 기업",
+        "key_capabilities": ["슬러지 건조 설비 설계/시공", "국내 최대규모 슬러지 소각로"],
+        "strength": "설계-시공 일관 서비스",
+        "weakness": "AI/디지털 솔루션 미비"
+      },
+      {
+        "name": "ELODE 기술 보유사",
+        "technology": "전기침투 2차 탈수 (2분 내 50% 감량)",
+        "global_presence": "미국, 중국, 러시아, 일본, 유럽 등 18개 site",
+        "experience": "35년 현장 노하우",
+        "focus": "탈수-감량-건조-자원화 full flow"
+      }
+    ],
+    "global_competitors": [
+      {
+        "name": "Veolia Water Technologies",
+        "products": {
+          "hubgrade_plant": "디지털 트윈 기반 WWTP 최적화",
+          "hubgrade_water_footprint": "AI 기반 물 소비 모니터링 (2024년 8월 출시)",
+          "hubgrade_sewer": "하수관망 AI 최적화"
+        },
+        "installations": "100개+ WWTP에 디지털 트윈 설치",
+        "results": {
+          "milan_wwtp_co2_reduction_tons": 1200,
+          "annual_savings": "디지털 트윈으로 연간 비용 절감"
+        },
+        "strategy": "Ecofactory - 자원 양성 시설로 전환"
+      },
+      {
+        "name": "SUEZ",
+        "products": {
+          "aquasuite_nextgen": "적응형 스마트 분석 플랫폼"
+        },
+        "deployments": "11개국 190개 유틸리티",
+        "results": {
+          "chemical_overdosing_reduction": "21%",
+          "aeration_energy_reduction": "17%"
+        }
+      },
+      {
+        "name": "Xylem Inc.",
+        "ai_adoption_prediction": "2025년까지 전 세계 공공 WWTP 25% AI 도입",
+        "technology": "AI 기반 피드백 제어 루프",
+        "results": {
+          "energy_reduction": "28%",
+          "installations": 4200,
+          "markets": ["프랑스", "칠레", "말레이시아"]
+        }
+      }
+    ],
+    "differentiation_opportunity": {
+      "gap_analysis": "대형 글로벌 기업 = 종합 솔루션, 높은 가격 / 국내 기업 = 하드웨어 중심, AI 부재",
+      "our_position": "KAIST AI 기술 + 국내 맞춤형 + 가격 경쟁력",
+      "key_differentiators": [
+        "국내 하수처리장 특성 최적화",
+        "글로벌 대비 30-40% 저렴",
+        "빠른 도입 (모듈형)",
+        "성과 보수 모델 제공"
+      ]
+    }
+  },
+  "technology_trends": {
+    "ai_wwtp_applications": {
+      "treatment_system_optimization": {
+        "description": "폭기, 화학약품 투입, 슬러지 체류시간 실시간 최적화",
+        "benefits": ["에너지 15-30% 절감", "화학약품 비용 20% 절감", "방류 수질 기준 준수"]
+      },
+      "predictive_maintenance": {
+        "description": "장비 고장 예측 및 공정 비효율 예측",
+        "benefits": ["가동률 99% 달성", "유지보수 비용 절감"]
+      },
+      "digital_twin": {
+        "description": "실시간 데이터 기반 가상 플랜트 운영",
+        "benefits": ["시운전 비용 80% 절감", "운영 의사결정 지원"],
+        "adoption": "Veolia 100개+ 시설 설치"
+      }
+    },
+    "kwater_initiatives": {
+      "ai_water_plant": {
+        "description": "수돗물 생산/공급 전 과정 AI 자율 운영",
+        "recognition": "2024년 1월 세계경제포럼(WEF) 글로벌 등대상 수상",
+        "international_standard": "2024년 11월 ISO TC224 WG15 국제표준 개발 승인"
+      },
+      "overseas_projects": {
+        "nusantara": "인도네시아 신수도 탄소중립 정수장에 AI 기술 적용 예정"
+      },
+      "core_technologies": ["디지털 트윈", "AI 정수장", "스마트 관망관리"]
+    },
+    "keco_initiatives": {
+      "smart_sewerage": {
+        "project": "공공하수처리시설 지능화 시스템 구축사업",
+        "budget_billion_won": 2.7,
+        "pilot_sites": ["봉화공공하수처리시설 (3,000톤/일)", "춘양공공하수처리시설 (800톤/일)"],
+        "technology": "IoT, 빅데이터, AI 기반 지능화"
+      },
+      "expected_benefits": {
+        "energy_reduction": "약 8%",
+        "predictive_maintenance": "사전 예측 통한 장수명화",
+        "expansion_plan": "2023년까지 15개소 시범 후 확대"
+      }
+    }
+  },
+  "government_policy": {
+    "carbon_neutrality": {
+      "ndc_2030": {
+        "target": "2018년 대비 40% 감축",
+        "annual_reduction_rate": "4.17%/년",
+        "waste_sector": "46.8% 감축, 매립지 메탄 회수로 1.5백만톤",
+        "source": "탄소중립녹색성장위원회"
+      },
+      "investment_plan": {
+        "total_by_2025_trillion_won": 94,
+        "policy_finance_trillion_won": 35,
+        "focus": "민간 에너지 탄소중립 투자 활성화"
+      }
+    },
+    "energy_self_sufficiency": {
+      "target_2030": "하수처리시설 에너지 자립률 50%",
+      "target_2050": "에너지 자립률 100% 초과",
+      "total_budget_trillion_won": 3.47,
+      "expected_effects": {
+        "power_replacement_gwh": 907,
+        "co2_reduction_tons": 558000,
+        "economic_benefit_billion_won": 51
+      }
+    },
+    "smart_sewerage": {
+      "jobs_created": 2208,
+      "co2_reduction_tons": 6545,
+      "pilot_facilities": 15,
+      "key_benefits": ["에너지 절감 8%", "지능화 운전", "장비 장수명화"]
+    }
+  },
+  "funding_opportunities": {
+    "government_programs_2025": {
+      "preliminary_startup_package": {
+        "name": "예비창업패키지",
+        "target": "사업자등록 전 예비창업자",
+        "support": {
+          "phase1": "BM 구체화 2천만원",
+          "phase2": "사업화 4천만원",
+          "total_avg": "0.5억원"
+        },
+        "self_contribution": "없음",
+        "deadline": "2025년 2월"
+      },
+      "early_startup_package": {
+        "name": "초기창업패키지",
+        "target": "창업 3년 이내",
+        "support": {
+          "max": "1억원",
+          "avg": "0.7억원"
+        },
+        "self_contribution": "30% (현금 10%+현물 20%)"
+      },
+      "early_startup_deeptech": {
+        "name": "초기창업패키지 (딥테크)",
+        "target": "창업 3년 이내, 딥테크 5대 분야",
+        "eligible_fields": ["빅데이터/AI", "바이오/헬스", "미래모빌리티", "로봇", "친환경/에너지"]
+      },
+      "tips": {
+        "name": "TIPS (팁스)",
+        "model": "민간 VC 투자 매칭",
+        "support": "R&D 최대 5억원 + 사업화 자금",
+        "note": "예비창업패키지/초기창업패키지와 중복 가능"
+      },
+      "eco_startup": {
+        "name": "에코스타트업 지원사업",
+        "agency": "환경부",
+        "support_range": "60~250백만원",
+        "focus": "녹색산업 분야"
+      },
+      "climate_tech": {
+        "name": "기후테크 스타트업 육성사업",
+        "agency": "경기도/경기창조경제혁신센터",
+        "target": "창업 7년 이내",
+        "support": "시제품 제작~해외진출 전주기"
+      },
+      "carbon_neutral_commercialization": {
+        "name": "탄소중립 사업화 지원사업",
+        "agency": "환경부",
+        "deadline": "2025년 2월 21일"
+      }
+    },
+    "investment_landscape": {
+      "2024_trend": {
+        "environment_energy_deals": 71,
+        "yoy_change": "-38.3%",
+        "total_startup_funding_apr_2024": "4,600억원",
+        "yoy_improvement": "+64%"
+      },
+      "2025_events": {
+        "siw_2025": "스타트업 코리아 투자위크 (대전)"
+      }
+    }
+  },
+  "customer_pain_points": {
+    "sludge_disposal": {
+      "problem": "매립지 배정량 부족으로 원거리 처리",
+      "example": {
+        "facility": "인천 승기처리장",
+        "quota": "100톤/일",
+        "actual": "125톤/일",
+        "overflow": "25톤 외부 처리"
+      },
+      "cost_impact": {
+        "external_processing": "7.6만원/톤",
+        "transport": "3.5만원/톤",
+        "vs_landfill": "수도권매립지 처리시 6천만원 절감"
+      }
+    },
+    "energy_costs": {
+      "problem": "하수처리장은 에너지 다소비 시설",
+      "current_self_sufficiency": "약 18.7%",
+      "target_2030": "50%",
+      "opportunity": "AI 최적화로 에너지 8-30% 절감 가능"
+    },
+    "operational_challenges": [
+      "슬러지 함수율 관리 어려움",
+      "해양투기 금지로 육상처리 필수",
+      "탈수처리 효율화 필요",
+      "환경 규제 강화"
+    ]
+  },
+  "kaist_ecosystem": {
+    "startup_support": {
+      "open_venture_lab": {
+        "since": 2018,
+        "companies_created": 32,
+        "investment_raised_billion_won": 1.8,
+        "jobs_created": 81,
+        "support": ["과제해결형 교육", "전문가 멘토링", "MVP 제작", "자금유치"]
+      },
+      "global_venture_builder": {
+        "description": "글로벌 잠재력 높은 기업 조기 발굴",
+        "support": "시제품~해외진출 전주기",
+        "selected_companies": ["퀀텀아이", "마라나노텍", "하이드로엑스펜드", "카본에너지", "레이저앤그래핀 등 12개사"]
+      },
+      "startup_team_builder": {
+        "description": "석·박사생 창업 지원단"
+      }
+    },
+    "success_stories": {
+      "total_investment_5yr_trillion_won": 3.5,
+      "unicorn_companies": [
+        {
+          "name": "리벨리온",
+          "field": "AI 반도체",
+          "founded": 2020,
+          "valuation_trillion_won": 1.0
+        },
+        {
+          "name": "파네시아",
+          "field": "반도체/디스플레이 AI 링크솔루션",
+          "founded": 2022,
+          "valuation_billion_won": 350
+        }
+      ],
+      "listed_companies": ["토모큐브 (코스닥)", "레인보우로보틱스 (삼성전자 인수)"]
+    },
+    "ai_research_support": {
+      "program": "KAIST AI-119",
+      "description": "인공지능연구소 기업회원 프로그램"
+    }
+  },
+  "business_plan_insights": {
+    "market_opportunity": {
+      "tam_domestic_trillion_won": 1.2,
+      "tam_global_ai_wwtp_billion_usd": 5.12,
+      "growth_rate": "국내 4.5%, AI WWTP 16.2%",
+      "timing": "2025년 WWTP 25% AI 도입 예상 - 시장 진입 적기"
+    },
+    "competitive_advantage": [
+      "KAIST AI 연구 역량 (5년간 3.5조원 투자 유치 생태계)",
+      "국내 하수처리장 맞춤 최적화",
+      "글로벌 대비 30-40% 저렴",
+      "성과보수 모델로 고객 리스크 최소화"
+    ],
+    "target_customers": {
+      "primary": "대형 하수처리장 50개소 (10만톤/일 이상)",
+      "secondary": "중형 하수처리장 350개소 (1만~10만톤/일)",
+      "approach": "성과보수 모델로 중형 공략"
+    },
+    "go_to_market": {
+      "phase1": "KAIST 실험 시설 파일럿",
+      "phase2": "K-water/환경공단 시범사업 참여",
+      "phase3": "지자체 입찰 진입",
+      "phase4": "동남아 수출 (인도네시아, 베트남)"
+    },
+    "funding_roadmap": {
+      "2025_Q1": "예비창업패키지 (0.5억원) + 에코스타트업 (1~2.5억원)",
+      "2025_Q2": "시드 투자 (3억원)",
+      "2026": "초기창업패키지 (0.7억원) + TIPS (5억원)",
+      "2027": "Series A (30억원)"
+    },
+    "risk_mitigation": [
+      "KAIST 기술 이전으로 기술 리스크 최소화",
+      "성과보수 모델로 고객 채택 장벽 완화",
+      "정부 지원사업 병행으로 자금 리스크 분산",
+      "대형 시설 집중으로 ROI 확보"
+    ]
+  }
+}

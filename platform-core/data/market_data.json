@@ -1,0 +1,212 @@
+{
+  "metadata": {
+    "last_updated": "2024-12-07",
+    "source": "환경부, K-water, 한국환경공단",
+    "currency": "만원",
+    "evidence_references": ["GOV-001", "GOV-002", "MKT-001", "MKT-002"]
+  },
+  "domestic_market": {
+    "overview": {
+      "total_sewage_plants": 4397,
+      "_evidence": "환경부 2022년 하수도 통계 (GOV-001): 전국 가동중 공공하수처리시설 4,397개소",
+      "total_sludge_volume_ton_per_year": 4000000,
+      "dried_sludge_volume_ton_per_year": 800000,
+      "market_size_billion_won": 12000
+    },
+    "facility_breakdown": {
+      "_evidence": "환경부 통계: 500㎥/일 이상 714개소, 미만 3,683개소 (GOV-001)",
+      "large": {
+        "count": 50,
+        "_note": "10만톤/일 이상 대형시설, 주요 타겟",
+        "capacity_range": "10만톤/일 이상",
+        "average_sludge_ton_per_day": 500,
+        "ai_adoption_potential": "high",
+        "decision_maker": "지자체/공기업",
+        "sales_cycle_months": 12
+      },
+      "medium": {
+        "count": 350,
+        "capacity_range": "1만~10만톤/일",
+        "average_sludge_ton_per_day": 100,
+        "ai_adoption_potential": "medium",
+        "decision_maker": "지자체",
+        "sales_cycle_months": 9
+      },
+      "small": {
+        "count": 3997,
+        "capacity_range": "1만톤/일 미만",
+        "average_sludge_ton_per_day": 20,
+        "ai_adoption_potential": "low",
+        "decision_maker": "지자체/민간",
+        "sales_cycle_months": 6
+      }
+    },
+    "regional_distribution": {
+      "수도권": {
+        "percentage": 35,
+        "key_facilities": ["서울물재생센터", "안양하수처리장", "성남하수처리장"]
+      },
+      "영남권": {
+        "percentage": 25,
+        "key_facilities": ["부산하수처리장", "대구하수처리장", "울산하수처리장"]
+      },
+      "충청권": {
+        "percentage": 15,
+        "key_facilities": ["대전하수처리장", "세종하수처리장"]
+      },
+      "호남권": {
+        "percentage": 15,
+        "key_facilities": ["광주하수처리장", "전주하수처리장"]
+      },
+      "강원/제주": {
+        "percentage": 10,
+        "key_facilities": ["춘천하수처리장", "제주하수처리장"]
+      }
+    }
+  },
+  "market_size": {
+    "tam": {
+      "value": 12000,
+      "unit": "억원/년",
+      "description": "국내 전체 슬러지 처리 시장",
+      "growth_rate": 5.0
+    },
+    "sam": {
+      "value": 3000,
+      "unit": "억원/년",
+      "description": "AI 최적화 도입 가능 시장 (대형/중형 시설)",
+      "growth_rate": 15.0
+    },
+    "som": {
+      "value": 150,
+      "unit": "억원/년",
+      "description": "5년 내 획득 목표 시장",
+      "target_market_share": 5.0
+    }
+  },
+  "market_trends": {
+    "drivers": [
+      {
+        "name": "탄소중립 정책",
+        "impact": "high",
+        "description": "2050 탄소중립 목표로 에너지 효율화 수요 증가"
+      },
+      {
+        "name": "에너지 비용 상승",
+        "impact": "high",
+        "description": "전기료 인상으로 에너지 절감 솔루션 수요 증가"
+      },
+      {
+        "name": "디지털 전환",
+        "impact": "medium",
+        "description": "공공 인프라의 스마트화 추진"
+      },
+      {
+        "name": "인력 부족",
+        "impact": "medium",
+        "description": "숙련 운영자 감소로 자동화 수요 증가"
+      }
+    ],
+    "barriers": [
+      {
+        "name": "공공조달 복잡성",
+        "impact": "high",
+        "description": "긴 의사결정 과정, 예산 주기"
+      },
+      {
+        "name": "보수적 문화",
+        "impact": "medium",
+        "description": "신기술 도입에 대한 저항"
+      },
+      {
+        "name": "레퍼런스 요구",
+        "impact": "high",
+        "description": "실적 없이는 수주 어려움"
+      }
+    ]
+  },
+  "global_market": {
+    "_evidence": "Grand View Research 2024 (MKT-001): 글로벌 슬러지 처리 시장 $6.91B, CAGR 4.9%",
+    "total_size_billion_usd": 6.91,
+    "growth_rate": 4.9,
+    "key_regions": {
+      "asia_pacific": {
+        "share": 35,
+        "growth_rate": 10.5,
+        "key_countries": ["중국", "일본", "인도", "한국"]
+      },
+      "europe": {
+        "share": 30,
+        "growth_rate": 6.0,
+        "key_countries": ["독일", "영국", "프랑스"]
+      },
+      "north_america": {
+        "share": 25,
+        "growth_rate": 5.5,
+        "key_countries": ["미국", "캐나다"]
+      },
+      "middle_east": {
+        "share": 10,
+        "growth_rate": 12.0,
+        "key_countries": ["사우디", "UAE", "카타르"]
+      }
+    },
+    "expansion_targets": {
+      "phase_1": ["베트남", "인도네시아"],
+      "phase_2": ["사우디아라비아", "UAE"],
+      "phase_3": ["일본", "호주"]
+    }
+  },
+  "customer_segments": {
+    "public_sector": {
+      "percentage": 80,
+      "characteristics": [
+        "예산 주기에 따른 구매",
+        "입찰 프로세스 필수",
+        "장기 계약 선호"
+      ],
+      "key_decision_factors": [
+        "가격 경쟁력",
+        "기술 안정성",
+        "유지보수 지원"
+      ]
+    },
+    "private_sector": {
+      "percentage": 20,
+      "characteristics": [
+        "빠른 의사결정",
+        "ROI 중심 평가",
+        "파일럿 후 도입"
+      ],
+      "key_decision_factors": [
+        "에너지 절감 효과",
+        "투자 회수 기간",
+        "기술 혁신성"
+      ]
+    }
+  },
+  "pricing_benchmark": {
+    "ai_optimization_solution": {
+      "installation": {
+        "min": 20000,
+        "max": 80000,
+        "average": 40000
+      },
+      "annual_license": {
+        "min": 2000,
+        "max": 8000,
+        "average": 4000
+      }
+    },
+    "traditional_automation": {
+      "installation": {
+        "min": 50000,
+        "max": 200000,
+        "average": 100000
+      },
+      "annual_maintenance": {
+        "percentage_of_installation": 10
+      }
+    }
+  }
+}

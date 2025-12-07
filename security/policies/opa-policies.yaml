@@ -1,0 +1,405 @@
+# =============================================================================
+# SludgeAI Zero Trust Security - OPA Gatekeeper Policies
+# Kubernetes Admission Control & Policy Enforcement
+# =============================================================================
+
+# =============================================================================
+# Constraint Templates
+# =============================================================================
+
+# 컨테이너 이미지 레지스트리 제한
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8sallowedrepos
+  annotations:
+    description: "Restricts container images to allowed repositories"
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sAllowedRepos
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            repos:
+              type: array
+              items:
+                type: string
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8sallowedrepos
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          satisfied := [good | repo = input.parameters.repos[_]; good = startswith(container.image, repo)]
+          not any(satisfied)
+          msg := sprintf("Container <%v> has an invalid image repo <%v>. Allowed repos: %v", [container.name, container.image, input.parameters.repos])
+        }
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.initContainers[_]
+          satisfied := [good | repo = input.parameters.repos[_]; good = startswith(container.image, repo)]
+          not any(satisfied)
+          msg := sprintf("Init container <%v> has an invalid image repo <%v>. Allowed repos: %v", [container.name, container.image, input.parameters.repos])
+        }
+
+---
+# 권한 있는 컨테이너 금지
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8spsprivilegedcontainer
+  annotations:
+    description: "Disallows privileged containers"
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sPSPPrivilegedContainer
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8spsprivilegedcontainer
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          container.securityContext.privileged == true
+          msg := sprintf("Privileged container is not allowed: %v", [container.name])
+        }
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.initContainers[_]
+          container.securityContext.privileged == true
+          msg := sprintf("Privileged init container is not allowed: %v", [container.name])
+        }
+
+---
+# 리소스 제한 필수
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8srequiredresources
+  annotations:
+    description: "Requires containers to have resource limits"
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRequiredResources
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            limits:
+              type: array
+              items:
+                type: string
+            requests:
+              type: array
+              items:
+                type: string
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8srequiredresources
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          required_limit := input.parameters.limits[_]
+          not container.resources.limits[required_limit]
+          msg := sprintf("Container <%v> missing resource limit: %v", [container.name, required_limit])
+        }
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          required_request := input.parameters.requests[_]
+          not container.resources.requests[required_request]
+          msg := sprintf("Container <%v> missing resource request: %v", [container.name, required_request])
+        }
+
+---
+# 호스트 네임스페이스 금지
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8spsphostnamespace
+  annotations:
+    description: "Disallows sharing host namespaces"
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sPSPHostNamespace
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8spsphostnamespace
+
+        violation[{"msg": msg}] {
+          input.review.object.spec.hostNetwork == true
+          msg := "Host network is not allowed"
+        }
+
+        violation[{"msg": msg}] {
+          input.review.object.spec.hostPID == true
+          msg := "Host PID namespace is not allowed"
+        }
+
+        violation[{"msg": msg}] {
+          input.review.object.spec.hostIPC == true
+          msg := "Host IPC namespace is not allowed"
+        }
+
+---
+# 레이블 필수
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8srequiredlabels
+  annotations:
+    description: "Requires specific labels on resources"
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRequiredLabels
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            labels:
+              type: array
+              items:
+                type: object
+                properties:
+                  key:
+                    type: string
+                  allowedRegex:
+                    type: string
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8srequiredlabels
+
+        violation[{"msg": msg}] {
+          label := input.parameters.labels[_]
+          not input.review.object.metadata.labels[label.key]
+          msg := sprintf("Missing required label: %v", [label.key])
+        }
+
+        violation[{"msg": msg}] {
+          label := input.parameters.labels[_]
+          value := input.review.object.metadata.labels[label.key]
+          label.allowedRegex != ""
+          not re_match(label.allowedRegex, value)
+          msg := sprintf("Label <%v: %v> does not match regex: %v", [label.key, value, label.allowedRegex])
+        }
+
+---
+# 시크릿 접근 제한
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8ssecretaccess
+  annotations:
+    description: "Restricts secret access to specific service accounts"
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sSecretAccess
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            allowedSecrets:
+              type: array
+              items:
+                type: string
+            allowedServiceAccounts:
+              type: array
+              items:
+                type: string
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8ssecretaccess
+
+        violation[{"msg": msg}] {
+          volume := input.review.object.spec.volumes[_]
+          volume.secret
+          not volume.secret.secretName in input.parameters.allowedSecrets
+          not input.review.object.spec.serviceAccountName in input.parameters.allowedServiceAccounts
+          msg := sprintf("Secret %v is not allowed for service account %v", [volume.secret.secretName, input.review.object.spec.serviceAccountName])
+        }
+
+---
+# =============================================================================
+# Constraints (Policy Enforcement)
+# =============================================================================
+
+# 허용된 이미지 레지스트리
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sAllowedRepos
+metadata:
+  name: allowed-repos
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    namespaces: ["sludge-ai", "sludge-ai-edge"]
+  parameters:
+    repos:
+      - "sludge-ai/"
+      - "gcr.io/sludge-ai/"
+      - "docker.io/library/"
+      - "quay.io/prometheus/"
+      - "grafana/"
+
+---
+# 권한 있는 컨테이너 금지
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sPSPPrivilegedContainer
+metadata:
+  name: no-privileged-containers
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    namespaces: ["sludge-ai"]
+    excludedNamespaces: ["kube-system", "istio-system"]
+
+---
+# 리소스 제한 필수
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRequiredResources
+metadata:
+  name: require-resource-limits
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    namespaces: ["sludge-ai"]
+  parameters:
+    limits:
+      - cpu
+      - memory
+    requests:
+      - cpu
+      - memory
+
+---
+# 호스트 네임스페이스 금지
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sPSPHostNamespace
+metadata:
+  name: no-host-namespace
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    namespaces: ["sludge-ai"]
+
+---
+# 필수 레이블
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRequiredLabels
+metadata:
+  name: require-project-labels
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Namespace", "Pod"]
+      - apiGroups: ["apps"]
+        kinds: ["Deployment", "StatefulSet", "DaemonSet"]
+    namespaces: ["sludge-ai", "sludge-ai-edge"]
+  parameters:
+    labels:
+      - key: "app.kubernetes.io/name"
+        allowedRegex: "^[a-z0-9-]+$"
+      - key: "app.kubernetes.io/managed-by"
+      - key: "environment"
+        allowedRegex: "^(development|staging|production)$"
+
+---
+# =============================================================================
+# Additional Security Constraints
+# =============================================================================
+
+# 읽기 전용 루트 파일시스템 필수
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8sreadonlyrootfilesystem
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sReadOnlyRootFilesystem
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8sreadonlyrootfilesystem
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          not container.securityContext.readOnlyRootFilesystem == true
+          msg := sprintf("Container %v must have readOnlyRootFilesystem set to true", [container.name])
+        }
+
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sReadOnlyRootFilesystem
+metadata:
+  name: require-readonly-root
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    namespaces: ["sludge-ai"]
+    excludedNamespaces: ["kube-system"]
+  enforcementAction: warn  # 경고만 (점진적 적용)
+
+---
+# 비루트 사용자 필수
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8srunasnonroot
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRunAsNonRoot
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8srunasnonroot
+
+        violation[{"msg": msg}] {
+          container := input.review.object.spec.containers[_]
+          not container.securityContext.runAsNonRoot == true
+          not input.review.object.spec.securityContext.runAsNonRoot == true
+          msg := sprintf("Container %v must run as non-root user", [container.name])
+        }
+
+---
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRunAsNonRoot
+metadata:
+  name: require-run-as-nonroot
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+    namespaces: ["sludge-ai"]

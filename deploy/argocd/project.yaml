@@ -1,0 +1,246 @@
+# =============================================================================
+# SludgeAI ArgoCD Project Configuration
+# RBAC, Source Repos, Destinations
+# =============================================================================
+
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: sludgeai
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: sludgeai
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: "KAIST AI Sludge Drying Optimization Platform"
+
+  # 소스 저장소
+  sourceRepos:
+    - https://github.com/kaist-ai/sludge-ai-platform.git
+    - https://github.com/kaist-ai/sludge-ai-ml-models.git
+    - https://github.com/kaist-ai/sludge-ai-infrastructure.git
+    # Helm Charts
+    - https://prometheus-community.github.io/helm-charts
+    - https://grafana.github.io/helm-charts
+    - https://charts.jetstack.io
+    - https://istio-release.storage.googleapis.com/charts
+
+  # 배포 대상 클러스터 및 네임스페이스
+  destinations:
+    # Production Cluster
+    - server: https://kubernetes.default.svc
+      namespace: sludge-ai
+    - server: https://kubernetes.default.svc
+      namespace: sludge-ai-infra
+    - server: https://kubernetes.default.svc
+      namespace: monitoring
+    - server: https://kubernetes.default.svc
+      namespace: tracing
+    - server: https://kubernetes.default.svc
+      namespace: istio-system
+
+    # Edge Cluster
+    - server: https://edge-cluster.kaist.ac.kr
+      namespace: sludge-ai-edge
+
+    # Staging Cluster
+    - server: https://staging-cluster.kaist.ac.kr
+      namespace: sludge-ai-staging
+
+  # 클러스터 리소스 허용
+  clusterResourceWhitelist:
+    - group: ''
+      kind: Namespace
+    - group: ''
+      kind: PersistentVolume
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+    - group: networking.istio.io
+      kind: '*'
+    - group: security.istio.io
+      kind: '*'
+
+  # 네임스페이스 리소스 허용
+  namespaceResourceWhitelist:
+    - group: ''
+      kind: '*'
+    - group: apps
+      kind: '*'
+    - group: batch
+      kind: '*'
+    - group: autoscaling
+      kind: '*'
+    - group: networking.k8s.io
+      kind: '*'
+    - group: policy
+      kind: '*'
+    - group: monitoring.coreos.com
+      kind: '*'
+    - group: ai.kaist.ac.kr
+      kind: '*'
+
+  # 네임스페이스 리소스 차단
+  namespaceResourceBlacklist:
+    - group: ''
+      kind: ResourceQuota
+    - group: ''
+      kind: LimitRange
+
+  # Orphaned Resources 모니터링
+  orphanedResources:
+    warn: true
+    ignore:
+      - group: ''
+        kind: ConfigMap
+        name: kube-root-ca.crt
+
+  # RBAC 역할
+  roles:
+    # 읽기 전용
+    - name: read-only
+      description: "Read-only access to SludgeAI applications"
+      policies:
+        - p, proj:sludgeai:read-only, applications, get, sludgeai/*, allow
+        - p, proj:sludgeai:read-only, applications, sync, sludgeai/*, deny
+        - p, proj:sludgeai:read-only, logs, get, sludgeai/*, allow
+      groups:
+        - sludgeai-viewers
+
+    # 개발자
+    - name: developer
+      description: "Developer access - can sync non-production"
+      policies:
+        - p, proj:sludgeai:developer, applications, get, sludgeai/*, allow
+        - p, proj:sludgeai:developer, applications, sync, sludgeai/*-staging, allow
+        - p, proj:sludgeai:developer, applications, sync, sludgeai/*-dev, allow
+        - p, proj:sludgeai:developer, logs, get, sludgeai/*, allow
+        - p, proj:sludgeai:developer, exec, create, sludgeai/*-staging/*, allow
+      groups:
+        - sludgeai-developers
+
+    # 운영자
+    - name: operator
+      description: "Operator access - can sync all applications"
+      policies:
+        - p, proj:sludgeai:operator, applications, *, sludgeai/*, allow
+        - p, proj:sludgeai:operator, logs, get, sludgeai/*, allow
+        - p, proj:sludgeai:operator, exec, create, sludgeai/*, allow
+      groups:
+        - sludgeai-operators
+
+    # 관리자
+    - name: admin
+      description: "Admin access - full control"
+      policies:
+        - p, proj:sludgeai:admin, *, *, sludgeai/*, allow
+      groups:
+        - sludgeai-admins
+
+  # Sync Windows (배포 시간 제한)
+  syncWindows:
+    # Production 배포는 업무 시간만
+    - kind: allow
+      schedule: "0 9-18 * * 1-5"  # Mon-Fri 9am-6pm
+      duration: 10h
+      applications:
+        - sludgeai-platform
+        - sludgeai-ml-models
+      manualSync: true
+      timeZone: Asia/Seoul
+
+    # 긴급 배포 윈도우
+    - kind: allow
+      schedule: "* * * * *"
+      duration: 24h
+      applications:
+        - sludgeai-platform
+      manualSync: true
+      clusters:
+        - https://kubernetes.default.svc
+      # 긴급 배포 시 수동 승인 필요
+
+    # 인프라는 야간에만
+    - kind: allow
+      schedule: "0 2-5 * * *"  # 2am-5am
+      duration: 3h
+      applications:
+        - sludgeai-infrastructure
+      timeZone: Asia/Seoul
+
+    # 금요일 오후 배포 금지
+    - kind: deny
+      schedule: "0 14-23 * * 5"  # Friday 2pm-11pm
+      duration: 10h
+      applications:
+        - "*"
+      timeZone: Asia/Seoul
+
+---
+# =============================================================================
+# Repository Credentials Secret
+# =============================================================================
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sludgeai-repo-creds
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+type: Opaque
+stringData:
+  type: git
+  url: https://github.com/kaist-ai/sludge-ai-platform.git
+  username: argocd-bot
+  password: ${GITHUB_TOKEN}
+
+---
+# =============================================================================
+# GPG Keys for Signed Commits
+# =============================================================================
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sludgeai-gpg-keys
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: gpg-keys
+type: Opaque
+data:
+  # Base64 encoded GPG public keys
+  key.asc: ${GPG_PUBLIC_KEY_BASE64}
+
+---
+# =============================================================================
+# Cluster Credentials for Edge
+# =============================================================================
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: edge-cluster-secret
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: cluster
+type: Opaque
+stringData:
+  name: edge-cluster
+  server: https://edge-cluster.kaist.ac.kr
+  config: |
+    {
+      "bearerToken": "${EDGE_CLUSTER_TOKEN}",
+      "tlsClientConfig": {
+        "insecure": false,
+        "caData": "${EDGE_CLUSTER_CA_DATA}"
+      }
+    }

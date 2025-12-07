@@ -1,0 +1,293 @@
+# =============================================================================
+# SludgeAI Custom Resource Definition (CRD)
+# KAIST AI Sludge Drying Optimization Platform
+# =============================================================================
+
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: sludgeais.ai.kaist.ac.kr
+  annotations:
+    description: "SludgeAI - AI-powered sludge drying optimization system"
+spec:
+  group: ai.kaist.ac.kr
+  names:
+    kind: SludgeAI
+    listKind: SludgeAIList
+    plural: sludgeais
+    singular: sludgeai
+    shortNames:
+      - sai
+  scope: Namespaced
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            apiVersion:
+              type: string
+            kind:
+              type: string
+            metadata:
+              type: object
+            spec:
+              type: object
+              required:
+                - model
+                - inference
+              properties:
+                # 모델 설정
+                model:
+                  type: object
+                  required:
+                    - name
+                    - version
+                  properties:
+                    name:
+                      type: string
+                      description: "Model name in registry"
+                    version:
+                      type: string
+                      description: "Model version"
+                    registry:
+                      type: string
+                      default: "mlflow"
+                      description: "Model registry (mlflow, s3, gcs)"
+                    registryUri:
+                      type: string
+                      description: "Registry URI"
+
+                # 추론 서버 설정
+                inference:
+                  type: object
+                  properties:
+                    replicas:
+                      type: integer
+                      minimum: 1
+                      maximum: 10
+                      default: 1
+                    port:
+                      type: integer
+                      default: 8080
+                    resources:
+                      type: object
+                      properties:
+                        cpu:
+                          type: string
+                          default: "1"
+                        memory:
+                          type: string
+                          default: "2Gi"
+                        gpu:
+                          type: string
+                          default: "0"
+                    autoscaling:
+                      type: object
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: false
+                        minReplicas:
+                          type: integer
+                          default: 1
+                        maxReplicas:
+                          type: integer
+                          default: 5
+                        targetCPUUtilization:
+                          type: integer
+                          default: 70
+
+                # 카나리 배포 설정
+                canary:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: false
+                    weight:
+                      type: integer
+                      minimum: 0
+                      maximum: 100
+                      default: 10
+                    newVersion:
+                      type: string
+
+                # 모니터링 설정
+                monitoring:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: true
+                    metricsPort:
+                      type: integer
+                      default: 9090
+                    alertRules:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          name:
+                            type: string
+                          condition:
+                            type: string
+                          threshold:
+                            type: number
+                          severity:
+                            type: string
+                            enum: ["info", "warning", "critical"]
+
+                # 스케줄 설정
+                schedule:
+                  type: object
+                  properties:
+                    retraining:
+                      type: string
+                      description: "Cron expression for model retraining"
+                    validation:
+                      type: string
+                      description: "Cron expression for model validation"
+
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                  enum: ["Pending", "Deploying", "Running", "Failed", "Updating"]
+                conditions:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      type:
+                        type: string
+                      status:
+                        type: string
+                      reason:
+                        type: string
+                      message:
+                        type: string
+                      lastTransitionTime:
+                        type: string
+                        format: date-time
+                currentModel:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    version:
+                      type: string
+                    deployedAt:
+                      type: string
+                      format: date-time
+                replicas:
+                  type: object
+                  properties:
+                    desired:
+                      type: integer
+                    ready:
+                      type: integer
+                    available:
+                      type: integer
+                metrics:
+                  type: object
+                  properties:
+                    mape:
+                      type: number
+                    inferenceLatencyP99:
+                      type: number
+                    requestsPerSecond:
+                      type: number
+                lastUpdated:
+                  type: string
+                  format: date-time
+
+      subresources:
+        status: {}
+        scale:
+          specReplicasPath: .spec.inference.replicas
+          statusReplicasPath: .status.replicas.ready
+
+      additionalPrinterColumns:
+        - name: Model
+          type: string
+          jsonPath: .spec.model.name
+        - name: Version
+          type: string
+          jsonPath: .spec.model.version
+        - name: Replicas
+          type: integer
+          jsonPath: .status.replicas.ready
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+
+---
+# =============================================================================
+# SludgeAIModel CRD - 모델 레지스트리 리소스
+# =============================================================================
+
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: sludgeaimodels.ai.kaist.ac.kr
+spec:
+  group: ai.kaist.ac.kr
+  names:
+    kind: SludgeAIModel
+    listKind: SludgeAIModelList
+    plural: sludgeaimodels
+    singular: sludgeaimodel
+    shortNames:
+      - saim
+  scope: Namespaced
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                modelType:
+                  type: string
+                  enum: ["lstm", "transformer", "autoencoder", "rl"]
+                framework:
+                  type: string
+                  enum: ["pytorch", "tensorflow", "onnx"]
+                source:
+                  type: object
+                  properties:
+                    uri:
+                      type: string
+                    credentials:
+                      type: string
+                metrics:
+                  type: object
+                  properties:
+                    mape:
+                      type: number
+                    rmse:
+                      type: number
+                    trainingDate:
+                      type: string
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                availableVersions:
+                  type: array
+                  items:
+                    type: string
+                productionVersion:
+                  type: string

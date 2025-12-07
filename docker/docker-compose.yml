@@ -1,0 +1,118 @@
+version: '3.8'
+
+services:
+  # ============================================
+  # API 서버
+  # ============================================
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: sludge-api
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - LOG_LEVEL=INFO
+      - DEVICE=cpu
+    volumes:
+      - ../data/models:/app/data/models:ro
+      - logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 4G
+        reservations:
+          cpus: '0.5'
+          memory: 1G
+
+  # ============================================
+  # Edge AI 서비스
+  # ============================================
+  edge:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.edge
+    container_name: sludge-edge
+    ports:
+      - "8001:8001"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - ONNX_PROVIDERS=CPUExecutionProvider
+    volumes:
+      - ../data/models:/app/data/models:ro
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+
+  # ============================================
+  # Redis (캐싱 및 메시지 큐)
+  # ============================================
+  redis:
+    image: redis:7-alpine
+    container_name: sludge-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  # ============================================
+  # Prometheus (모니터링)
+  # ============================================
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: sludge-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+
+  # ============================================
+  # Grafana (대시보드)
+  # ============================================
+  grafana:
+    image: grafana/grafana:10.2.0
+    container_name: sludge-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+
+volumes:
+  logs:
+  redis_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  default:
+    name: sludge-network

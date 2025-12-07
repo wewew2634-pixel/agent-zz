@@ -1,0 +1,77 @@
+{
+  "agent_name": "FinanceAgent",
+  "status": "success",
+  "timestamp": "2025-12-07 15:11:18",
+  "data": {
+    "projections": [
+      {
+        "year": 2025,
+        "customers": 2,
+        "revenue": 64900.0,
+        "cost": 63870.0,
+        "profit": 1030.0,
+        "cumulative_profit": 1030.0,
+        "margin": 1.6
+      },
+      {
+        "year": 2026,
+        "customers": 5,
+        "revenue": 104725.0,
+        "cost": 88418.0,
+        "profit": 16308.0,
+        "cumulative_profit": 17338.0,
+        "margin": 15.6
+      },
+      {
+        "year": 2027,
+        "customers": 10,
+        "revenue": 191750.0,
+        "cost": 126525.0,
+        "profit": 65225.0,
+        "cumulative_profit": 82562.0,
+        "margin": 34.0
+      },
+      {
+        "year": 2028,
+        "customers": 18,
+        "revenue": 325975.0,
+        "cost": 166792.0,
+        "profit": 159182.0,
+        "cumulative_profit": 241745.0,
+        "margin": 48.8
+      },
+      {
+        "year": 2029,
+        "customers": 30,
+        "revenue": 514775.0,
+        "cost": 223432.0,
+        "profit": 291342.0,
+        "cumulative_profit": 533088.0,
+        "margin": 56.6
+      }
+    ],
+    "bep_year": 2025,
+    "five_year_cumulative": 533088.0,
+    "valuation": 2573875.0,
+    "unit_economics": {
+      "avg_installation": 29500.0,
+      "avg_annual_license": 2950.0,
+      "ltv": 44250.0,
+      "cac": 3000,
+      "ltv_cac_ratio": 14.8
+    },
+    "key_metrics": {
+      "year_5_revenue": 514775.0,
+      "year_5_margin": 56.6,
+      "cagr": 67.8
+    }
+  },
+  "summary": "\n💰 재무 분석 결과 (base 시나리오)\n\n■ 5년 재무 전망\n  연도    | 고객 | 매출(만원)  | 비용(만원)  | 손익(만원)  | 마진\n  --------|------|------------|------------|------------|------\n  2025 |   2  |     64,900 |     63,870 |      1,030 |  1.6%\n  2026 |   5  |    104,725 |     88,418 |     16,308 | 15.6%\n  2027 |  10  |    191,750 |    126,525 |     65,225 | 34.0%\n  2028 |  18  |    325,975 |    166,792 |    159,182 | 48.8%\n  2029 |  30  |    514,775 |    223,432 |    291,342 | 56.6%\n\n■ 핵심 지표\n  - 손익분기점(BEP): 2025년\n  - 5년 누적 손익: 533,088만원\n  - 5년차 예상 밸류에이션: 2,573,875만원 (PSR 5x 기준)\n\n■ 유닛 이코노믹스\n  - LTV: 44,250만원\n  - CAC: 3,000만원\n  - LTV/CAC: 14.8x\n",
+  "recommendations": [
+    "초기 고객 확보에 마케팅 비용 집중 투자",
+    "라이선스 매출 비중 확대로 반복 수익 안정화",
+    "대형 고객 중심 영업으로 객단가 상승"
+  ],
+  "warnings": [],
+  "errors": []
+}

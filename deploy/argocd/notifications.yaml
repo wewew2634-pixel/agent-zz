@@ -1,0 +1,276 @@
+# =============================================================================
+# SludgeAI ArgoCD Notifications Configuration
+# Slack, Teams, Webhook Integration
+# =============================================================================
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-notifications-cm
+  namespace: argocd
+data:
+  # ==========================================================================
+  # Notification Services
+  # ==========================================================================
+
+  service.slack: |
+    token: $slack-token
+    username: ArgoCD
+    icon: https://argocd.io/assets/images/favicon.png
+
+  service.teams: |
+    recipientUrls:
+      sludgeai-deployments: $teams-webhook-url
+
+  service.webhook.rollback: |
+    url: https://api.sludge.kaist.ac.kr/webhooks/argocd
+    headers:
+      - name: Authorization
+        value: Bearer $webhook-token
+      - name: Content-Type
+        value: application/json
+
+  service.webhook.ml-model: |
+    url: https://mlflow.sludge.kaist.ac.kr/webhooks/deployment
+    headers:
+      - name: Content-Type
+        value: application/json
+
+  # ==========================================================================
+  # Notification Templates
+  # ==========================================================================
+
+  template.app-sync-succeeded: |
+    slack:
+      attachments: |
+        [{
+          "color": "#18be52",
+          "title": "✅ {{.app.metadata.name}} 배포 성공",
+          "title_link": "{{.context.argocdUrl}}/applications/{{.app.metadata.name}}",
+          "fields": [
+            {
+              "title": "Application",
+              "value": "{{.app.metadata.name}}",
+              "short": true
+            },
+            {
+              "title": "Environment",
+              "value": "{{.app.metadata.labels.environment}}",
+              "short": true
+            },
+            {
+              "title": "Revision",
+              "value": "{{.app.status.sync.revision | trunc 7}}",
+              "short": true
+            },
+            {
+              "title": "Sync Status",
+              "value": "{{.app.status.sync.status}}",
+              "short": true
+            }
+          ],
+          "footer": "ArgoCD | {{.app.spec.source.repoURL}}",
+          "ts": "{{.app.status.operationState.finishedAt | toTimestamp}}"
+        }]
+    teams:
+      facts: |
+        [{
+          "name": "Application",
+          "value": "{{.app.metadata.name}}"
+        }, {
+          "name": "Environment",
+          "value": "{{.app.metadata.labels.environment}}"
+        }, {
+          "name": "Status",
+          "value": "Synced ✅"
+        }, {
+          "name": "Revision",
+          "value": "{{.app.status.sync.revision}}"
+        }]
+      title: "🚀 SludgeAI Deployment Succeeded"
+      potentialAction: |-
+        [{
+          "@type": "OpenUri",
+          "name": "View in ArgoCD",
+          "targets": [{"os": "default", "uri": "{{.context.argocdUrl}}/applications/{{.app.metadata.name}}"}]
+        }]
+
+  template.app-sync-failed: |
+    slack:
+      attachments: |
+        [{
+          "color": "#E96D76",
+          "title": "❌ {{.app.metadata.name}} 배포 실패",
+          "title_link": "{{.context.argocdUrl}}/applications/{{.app.metadata.name}}",
+          "fields": [
+            {
+              "title": "Application",
+              "value": "{{.app.metadata.name}}",
+              "short": true
+            },
+            {
+              "title": "Environment",
+              "value": "{{.app.metadata.labels.environment}}",
+              "short": true
+            },
+            {
+              "title": "Error",
+              "value": "{{.app.status.operationState.message}}",
+              "short": false
+            }
+          ],
+          "footer": "ArgoCD | 즉시 확인 필요"
+        }]
+    webhook.rollback:
+      body: |
+        {
+          "event": "sync-failed",
+          "app": "{{.app.metadata.name}}",
+          "environment": "{{.app.metadata.labels.environment}}",
+          "error": "{{.app.status.operationState.message}}",
+          "revision": "{{.app.status.sync.revision}}",
+          "timestamp": "{{.app.status.operationState.finishedAt}}"
+        }
+
+  template.app-health-degraded: |
+    slack:
+      attachments: |
+        [{
+          "color": "#f4c030",
+          "title": "⚠️ {{.app.metadata.name}} Health Degraded",
+          "title_link": "{{.context.argocdUrl}}/applications/{{.app.metadata.name}}",
+          "fields": [
+            {
+              "title": "Application",
+              "value": "{{.app.metadata.name}}",
+              "short": true
+            },
+            {
+              "title": "Health Status",
+              "value": "{{.app.status.health.status}}",
+              "short": true
+            },
+            {
+              "title": "Message",
+              "value": "{{.app.status.health.message}}",
+              "short": false
+            }
+          ]
+        }]
+
+  template.ml-model-deployed: |
+    slack:
+      attachments: |
+        [{
+          "color": "#36a64f",
+          "title": "🤖 ML Model Deployed: {{.app.metadata.name}}",
+          "fields": [
+            {
+              "title": "Model",
+              "value": "{{index .app.metadata.labels \"model.name\"}}",
+              "short": true
+            },
+            {
+              "title": "Version",
+              "value": "{{index .app.metadata.labels \"model.version\"}}",
+              "short": true
+            },
+            {
+              "title": "Registry",
+              "value": "MLflow",
+              "short": true
+            }
+          ]
+        }]
+    webhook.ml-model:
+      body: |
+        {
+          "event": "model-deployed",
+          "model_name": "{{index .app.metadata.labels \"model.name\"}}",
+          "model_version": "{{index .app.metadata.labels \"model.version\"}}",
+          "namespace": "{{.app.spec.destination.namespace}}",
+          "timestamp": "{{.app.status.operationState.finishedAt}}"
+        }
+
+  template.canary-analysis: |
+    slack:
+      attachments: |
+        [{
+          "color": "#439FE0",
+          "title": "🐤 Canary Analysis: {{.app.metadata.name}}",
+          "fields": [
+            {
+              "title": "Status",
+              "value": "In Progress",
+              "short": true
+            },
+            {
+              "title": "Weight",
+              "value": "10%",
+              "short": true
+            }
+          ],
+          "footer": "카나리 분석 진행 중"
+        }]
+
+  # ==========================================================================
+  # Triggers
+  # ==========================================================================
+
+  trigger.on-sync-succeeded: |
+    - when: app.status.operationState.phase in ['Succeeded']
+      send: [app-sync-succeeded]
+
+  trigger.on-sync-failed: |
+    - when: app.status.operationState.phase in ['Error', 'Failed']
+      send: [app-sync-failed]
+
+  trigger.on-health-degraded: |
+    - when: app.status.health.status == 'Degraded'
+      send: [app-health-degraded]
+
+  trigger.on-deployed: |
+    - when: app.status.operationState.phase in ['Succeeded'] and app.status.health.status == 'Healthy'
+      send: [app-sync-succeeded]
+
+  trigger.on-ml-model-deployed: |
+    - when: app.metadata.labels.component == 'ml-serving' and app.status.operationState.phase in ['Succeeded']
+      send: [ml-model-deployed]
+
+  # ==========================================================================
+  # Default Subscriptions
+  # ==========================================================================
+
+  subscriptions: |
+    - recipients:
+        - slack:sludgeai-deployments
+      triggers:
+        - on-sync-succeeded
+        - on-deployed
+    - recipients:
+        - slack:sludgeai-alerts
+        - teams:sludgeai-deployments
+      triggers:
+        - on-sync-failed
+        - on-health-degraded
+    - recipients:
+        - slack:sludgeai-ml
+        - webhook.ml-model:
+      triggers:
+        - on-ml-model-deployed
+
+---
+# =============================================================================
+# Notification Secrets
+# =============================================================================
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: argocd-notifications-secret
+  namespace: argocd
+type: Opaque
+stringData:
+  slack-token: ${SLACK_BOT_TOKEN}
+  teams-webhook-url: ${TEAMS_WEBHOOK_URL}
+  webhook-token: ${ARGOCD_WEBHOOK_TOKEN}

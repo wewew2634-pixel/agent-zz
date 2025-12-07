@@ -1,0 +1,150 @@
+# Alertmanager Configuration for KAIST Sludge AI Platform
+# 슬러지 건조 최적화 시스템 알림 관리
+
+global:
+  # 알림 재발송 간격
+  resolve_timeout: 5m
+
+  # SMTP 설정 (이메일 알림)
+  smtp_smarthost: 'smtp.gmail.com:587'
+  smtp_from: 'sludge-ai-alerts@kaist.ac.kr'
+  smtp_auth_username: '${SMTP_USERNAME}'
+  smtp_auth_password: '${SMTP_PASSWORD}'
+  smtp_require_tls: true
+
+  # Slack 설정
+  slack_api_url: '${SLACK_WEBHOOK_URL}'
+
+# 알림 라우팅 규칙
+route:
+  # 기본 수신자
+  receiver: 'default-receiver'
+
+  # 그룹화 설정
+  group_by: ['alertname', 'severity', 'component']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+  # 라우팅 규칙
+  routes:
+    # 심각한 알림 → 즉시 모든 채널
+    - match:
+        severity: critical
+      receiver: 'critical-alerts'
+      group_wait: 10s
+      repeat_interval: 1h
+      continue: true
+
+    # 경고 알림 → Slack
+    - match:
+        severity: warning
+      receiver: 'warning-alerts'
+      group_wait: 1m
+      repeat_interval: 4h
+
+    # AI 모델 관련 → 개발팀
+    - match_re:
+        component: '(lstm_predictor|rl_controller|anomaly_detector|inference_engine)'
+      receiver: 'ai-team-alerts'
+      group_wait: 30s
+
+    # 인프라 관련 → 운영팀
+    - match_re:
+        component: '(api_server|edge_server|database|cache|storage)'
+      receiver: 'infra-team-alerts'
+
+    # 공정 관련 → 현장 운영팀
+    - match_re:
+        component: '(dryer|drying_process|energy_system)'
+      receiver: 'operations-alerts'
+
+# 수신자 정의
+receivers:
+  # 기본 수신자
+  - name: 'default-receiver'
+    slack_configs:
+      - channel: '#sludge-ai-alerts'
+        send_resolved: true
+        title: '{{ template "slack.default.title" . }}'
+        text: '{{ template "slack.default.text" . }}'
+
+  # 심각한 알림 수신자 (모든 채널)
+  - name: 'critical-alerts'
+    slack_configs:
+      - channel: '#sludge-ai-critical'
+        send_resolved: true
+        color: '{{ if eq .Status "firing" }}danger{{ else }}good{{ end }}'
+        title: '🚨 [CRITICAL] {{ .CommonLabels.alertname }}'
+        text: |
+          *상태*: {{ .Status | toUpper }}
+          *컴포넌트*: {{ .CommonLabels.component }}
+          *요약*: {{ .CommonAnnotations.summary }}
+          *상세*: {{ .CommonAnnotations.description }}
+          *발생시간*: {{ .StartsAt.Format "2006-01-02 15:04:05 KST" }}
+    email_configs:
+      - to: 'sludge-ai-critical@kaist.ac.kr'
+        send_resolved: true
+        html: '{{ template "email.default.html" . }}'
+
+  # 경고 알림 수신자
+  - name: 'warning-alerts'
+    slack_configs:
+      - channel: '#sludge-ai-alerts'
+        send_resolved: true
+        color: '{{ if eq .Status "firing" }}warning{{ else }}good{{ end }}'
+        title: '⚠️ [WARNING] {{ .CommonLabels.alertname }}'
+        text: |
+          *상태*: {{ .Status }}
+          *컴포넌트*: {{ .CommonLabels.component }}
+          *요약*: {{ .CommonAnnotations.summary }}
+
+  # AI 팀 알림
+  - name: 'ai-team-alerts'
+    slack_configs:
+      - channel: '#sludge-ai-team'
+        send_resolved: true
+        title: '🤖 [AI] {{ .CommonLabels.alertname }}'
+    email_configs:
+      - to: 'ai-team@kaist.ac.kr'
+        send_resolved: true
+
+  # 인프라 팀 알림
+  - name: 'infra-team-alerts'
+    slack_configs:
+      - channel: '#sludge-infra'
+        send_resolved: true
+        title: '🖥️ [INFRA] {{ .CommonLabels.alertname }}'
+    email_configs:
+      - to: 'infra-team@kaist.ac.kr'
+        send_resolved: true
+
+  # 현장 운영팀 알림
+  - name: 'operations-alerts'
+    slack_configs:
+      - channel: '#sludge-operations'
+        send_resolved: true
+        title: '🏭 [OPS] {{ .CommonLabels.alertname }}'
+    email_configs:
+      - to: 'operations@kaist.ac.kr'
+        send_resolved: true
+
+# 억제 규칙 (중복 알림 방지)
+inhibit_rules:
+  # Critical이 발생하면 동일 컴포넌트의 Warning 억제
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'component']
+
+  # 서버 다운 시 해당 서버의 다른 알림 억제
+  - source_match:
+      alertname: 'APIServerDown'
+    target_match_re:
+      alertname: '.+'
+    equal: ['instance']
+
+# 템플릿
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'

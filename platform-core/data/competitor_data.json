@@ -1,0 +1,253 @@
+{
+  "metadata": {
+    "last_updated": "2024-12-01",
+    "source": "산업 분석, 기업 공시, 뉴스"
+  },
+  "domestic_competitors": [
+    {
+      "id": "hyundai_enc",
+      "name": "현대엔지니어링",
+      "type": "대기업",
+      "market_share": 15.0,
+      "revenue_billion_won": 500,
+      "strengths": [
+        "대형 프로젝트 수행 경험",
+        "자금력",
+        "브랜드 인지도"
+      ],
+      "weaknesses": [
+        "AI/소프트웨어 기술 부재",
+        "높은 가격",
+        "유연성 부족"
+      ],
+      "products": [
+        "슬러지 건조 설비",
+        "하수처리 시스템"
+      ],
+      "target_customers": ["대형 공공기관"],
+      "threat_level": "medium",
+      "partnership_potential": "high"
+    },
+    {
+      "id": "samsung_eng",
+      "name": "삼성엔지니어링",
+      "type": "대기업",
+      "market_share": 12.0,
+      "revenue_billion_won": 300,
+      "strengths": [
+        "글로벌 네트워크",
+        "기술력",
+        "해외 레퍼런스"
+      ],
+      "weaknesses": [
+        "슬러지 특화 솔루션 부재",
+        "국내 환경 시장 집중도 낮음"
+      ],
+      "products": [
+        "플랜트 엔지니어링",
+        "환경 설비"
+      ],
+      "target_customers": ["해외 프로젝트", "대형 민간"],
+      "threat_level": "low",
+      "partnership_potential": "medium"
+    },
+    {
+      "id": "kolon_env",
+      "name": "코오롱환경에너지",
+      "type": "중견기업",
+      "market_share": 8.0,
+      "revenue_billion_won": 150,
+      "strengths": [
+        "환경 분야 전문성",
+        "다양한 레퍼런스",
+        "기술 인력"
+      ],
+      "weaknesses": [
+        "소프트웨어 역량 부족",
+        "AI 기술 없음"
+      ],
+      "products": [
+        "슬러지 처리",
+        "음식물 폐기물 처리",
+        "매립지 관리"
+      ],
+      "target_customers": ["중형 지자체"],
+      "threat_level": "medium",
+      "partnership_potential": "high"
+    },
+    {
+      "id": "posco_env",
+      "name": "포스코이앤씨 환경사업부",
+      "type": "대기업 계열",
+      "market_share": 10.0,
+      "revenue_billion_won": 200,
+      "strengths": [
+        "산업 폐기물 처리 경험",
+        "대규모 처리 역량",
+        "안정적 재무"
+      ],
+      "weaknesses": [
+        "하수 슬러지 경험 부족",
+        "AI 기술 없음"
+      ],
+      "products": [
+        "산업 폐기물 처리",
+        "슬래그 재활용"
+      ],
+      "target_customers": ["산업단지", "제철소"],
+      "threat_level": "low",
+      "partnership_potential": "medium"
+    },
+    {
+      "id": "envico",
+      "name": "엔바이코",
+      "type": "중소기업",
+      "market_share": 3.0,
+      "revenue_billion_won": 30,
+      "strengths": [
+        "전문화된 기술",
+        "가격 경쟁력",
+        "유연한 대응"
+      ],
+      "weaknesses": [
+        "규모의 한계",
+        "마케팅 역량 부족"
+      ],
+      "products": [
+        "슬러지 건조기",
+        "탈수기"
+      ],
+      "target_customers": ["소형 처리장"],
+      "threat_level": "low",
+      "partnership_potential": "low"
+    }
+  ],
+  "foreign_competitors": [
+    {
+      "id": "veolia",
+      "name": "Veolia (프랑스)",
+      "type": "글로벌 대기업",
+      "global_market_share": 12.0,
+      "korea_presence": "high",
+      "strengths": [
+        "글로벌 기술력",
+        "R&D 역량",
+        "종합 솔루션"
+      ],
+      "weaknesses": [
+        "높은 가격 (국내 대비 40-50% 비쌈)",
+        "현지화 부족",
+        "느린 의사결정"
+      ],
+      "korea_strategy": "대형 프로젝트 집중",
+      "threat_level": "high",
+      "differentiation": "가격, 현지화, 빠른 대응"
+    },
+    {
+      "id": "suez",
+      "name": "SUEZ (프랑스)",
+      "type": "글로벌 대기업",
+      "global_market_share": 10.0,
+      "korea_presence": "medium",
+      "strengths": [
+        "물 처리 전문성",
+        "디지털 솔루션"
+      ],
+      "weaknesses": [
+        "Veolia와 유사",
+        "국내 네트워크 약함"
+      ],
+      "korea_strategy": "파트너십 통한 진출",
+      "threat_level": "medium",
+      "differentiation": "기술력, 현지화"
+    },
+    {
+      "id": "huber",
+      "name": "Huber Technology (독일)",
+      "type": "전문 기업",
+      "global_market_share": 5.0,
+      "korea_presence": "low",
+      "strengths": [
+        "슬러지 처리 특화",
+        "고품질 장비"
+      ],
+      "weaknesses": [
+        "소프트웨어 없음",
+        "가격 높음",
+        "A/S 어려움"
+      ],
+      "korea_strategy": "장비 수출",
+      "threat_level": "low",
+      "differentiation": "AI 소프트웨어, 통합 솔루션"
+    }
+  ],
+  "potential_new_entrants": [
+    {
+      "name": "네이버/카카오",
+      "probability": "low",
+      "timeline": "3년 이후",
+      "threat_level": "medium",
+      "barrier_to_entry": ["도메인 전문성 부족", "하드웨어 연계 필요"]
+    },
+    {
+      "name": "대기업 자체 개발",
+      "probability": "medium",
+      "timeline": "2년 이후",
+      "threat_level": "high",
+      "barrier_to_entry": ["개발 시간", "인력 확보"]
+    },
+    {
+      "name": "해외 스타트업 진출",
+      "probability": "medium",
+      "timeline": "2년 이후",
+      "threat_level": "medium",
+      "barrier_to_entry": ["현지화", "레퍼런스 구축"]
+    }
+  ],
+  "competitive_positioning": {
+    "our_position": "AI 기술 기반 전문 스타트업",
+    "key_differentiators": [
+      {
+        "factor": "AI 기술력",
+        "score": 9,
+        "competitors_average": 3,
+        "description": "KAIST 기반 최신 AI/ML 알고리즘"
+      },
+      {
+        "factor": "가격 경쟁력",
+        "score": 8,
+        "competitors_average": 5,
+        "description": "외국계 대비 30-40% 저렴"
+      },
+      {
+        "factor": "현지화",
+        "score": 9,
+        "competitors_average": 6,
+        "description": "한국 처리장 특성 최적화"
+      },
+      {
+        "factor": "도입 용이성",
+        "score": 8,
+        "competitors_average": 4,
+        "description": "기존 설비에 모듈형 적용"
+      },
+      {
+        "factor": "레퍼런스",
+        "score": 2,
+        "competitors_average": 7,
+        "description": "신규 진입으로 실적 부족"
+      },
+      {
+        "factor": "브랜드 인지도",
+        "score": 2,
+        "competitors_average": 6,
+        "description": "인지도 구축 필요"
+      }
+    ],
+    "strategic_response": {
+      "vs_large_domestic": "기술 차별화 + 파트너십",
+      "vs_foreign": "가격 + 현지화 + 빠른 대응",
+      "vs_startups": "기술 우위 + 빠른 시장 진입"
+    }
+  }
+}

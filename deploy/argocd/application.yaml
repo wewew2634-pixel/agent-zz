@@ -1,0 +1,255 @@
+# =============================================================================
+# SludgeAI ArgoCD Application Configuration
+# GitOps Continuous Deployment
+# =============================================================================
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sludgeai-platform
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: sludgeai
+    app.kubernetes.io/component: platform
+  annotations:
+    argocd.argoproj.io/manifest-generate-paths: .
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: sludgeai
+
+  source:
+    repoURL: https://github.com/kaist-ai/sludge-ai-platform.git
+    targetRevision: HEAD
+    path: deploy/kubernetes
+
+    # Kustomize 설정
+    kustomize:
+      images:
+        - sludge-ai/api:latest
+        - sludge-ai/inference:latest
+        - sludge-ai/edge:latest
+        - sludge-ai/web:latest
+
+    # Helm 차트 사용 시
+    # helm:
+    #   valueFiles:
+    #     - values-production.yaml
+    #   parameters:
+    #     - name: image.tag
+    #       value: $ARGOCD_APP_REVISION
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sludge-ai
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+      allowEmpty: false
+    syncOptions:
+      - Validate=true
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+      - ApplyOutOfSyncOnly=true
+      - ServerSideApply=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+
+  revisionHistoryLimit: 10
+
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas
+    - kind: Secret
+      name: sludgeai-secrets
+      jsonPointers:
+        - /data
+
+---
+# =============================================================================
+# AI/ML Models Application
+# =============================================================================
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sludgeai-ml-models
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: sludgeai
+    app.kubernetes.io/component: ml-models
+spec:
+  project: sludgeai
+
+  source:
+    repoURL: https://github.com/kaist-ai/sludge-ai-platform.git
+    targetRevision: HEAD
+    path: deploy/ml-serving
+
+    kustomize:
+      images:
+        - sludge-ai/lstm-serving:latest
+        - sludge-ai/rl-serving:latest
+        - sludge-ai/autoencoder-serving:latest
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sludge-ai
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+
+---
+# =============================================================================
+# Infrastructure Application (Istio, Monitoring, etc.)
+# =============================================================================
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sludgeai-infrastructure
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: sludgeai
+    app.kubernetes.io/component: infrastructure
+spec:
+  project: sludgeai
+
+  source:
+    repoURL: https://github.com/kaist-ai/sludge-ai-platform.git
+    targetRevision: HEAD
+    path: deploy/infrastructure
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sludge-ai-infra
+
+  syncPolicy:
+    automated:
+      prune: false  # 인프라는 수동 삭제
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - Replace=true
+
+---
+# =============================================================================
+# Monitoring Stack Application
+# =============================================================================
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sludgeai-monitoring
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: sludgeai
+    app.kubernetes.io/component: monitoring
+spec:
+  project: sludgeai
+
+  sources:
+    # Prometheus Stack
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 55.5.0
+      helm:
+        releaseName: prometheus
+        valueFiles:
+          - $values/deploy/monitoring/prometheus-values.yaml
+    # Values from Git
+    - repoURL: https://github.com/kaist-ai/sludge-ai-platform.git
+      targetRevision: HEAD
+      ref: values
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+
+---
+# =============================================================================
+# Canary Deployment Application
+# =============================================================================
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sludgeai-canary
+  namespace: argocd
+  annotations:
+    notifications.argoproj.io/subscribe.on-sync-succeeded.slack: sludgeai-deployments
+    notifications.argoproj.io/subscribe.on-sync-failed.slack: sludgeai-alerts
+spec:
+  project: sludgeai
+
+  source:
+    repoURL: https://github.com/kaist-ai/sludge-ai-platform.git
+    targetRevision: canary
+    path: deploy/canary
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sludge-ai
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+
+---
+# =============================================================================
+# Edge Deployment Application
+# =============================================================================
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sludgeai-edge
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: sludgeai
+    app.kubernetes.io/component: edge
+spec:
+  project: sludgeai
+
+  source:
+    repoURL: https://github.com/kaist-ai/sludge-ai-platform.git
+    targetRevision: HEAD
+    path: deploy/edge
+
+    kustomize:
+      images:
+        - sludge-ai/edge-inference:latest
+
+  destination:
+    server: https://edge-cluster.kaist.ac.kr  # 엣지 클러스터
+    namespace: sludge-ai-edge
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

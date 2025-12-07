@@ -1,0 +1,227 @@
+# =============================================================================
+# SludgeAI Istio Gateway Configuration
+# KAIST AI Sludge Drying Optimization Platform
+# =============================================================================
+
+apiVersion: networking.istio.io/v1beta1
+kind: Gateway
+metadata:
+  name: sludgeai-gateway
+  namespace: sludge-ai
+  labels:
+    app.kubernetes.io/name: sludgeai
+    app.kubernetes.io/component: gateway
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    # HTTPS Production
+    - port:
+        number: 443
+        name: https
+        protocol: HTTPS
+      tls:
+        mode: SIMPLE
+        credentialName: sludgeai-tls-cert
+      hosts:
+        - "sludge.kaist.ac.kr"
+        - "api.sludge.kaist.ac.kr"
+        - "grafana.sludge.kaist.ac.kr"
+
+    # HTTP (Redirect to HTTPS)
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      tls:
+        httpsRedirect: true
+      hosts:
+        - "sludge.kaist.ac.kr"
+        - "api.sludge.kaist.ac.kr"
+
+    # gRPC for ML Model Serving
+    - port:
+        number: 9000
+        name: grpc
+        protocol: GRPC
+      hosts:
+        - "ml.sludge.kaist.ac.kr"
+
+---
+# =============================================================================
+# Main VirtualService - Traffic Routing
+# =============================================================================
+
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: sludgeai-routes
+  namespace: sludge-ai
+spec:
+  hosts:
+    - "sludge.kaist.ac.kr"
+    - "api.sludge.kaist.ac.kr"
+  gateways:
+    - sludgeai-gateway
+  http:
+    # API Routes
+    - match:
+        - uri:
+            prefix: /api/v1/predictions
+      route:
+        - destination:
+            host: prediction-service
+            port:
+              number: 8080
+          weight: 100
+      timeout: 30s
+      retries:
+        attempts: 3
+        perTryTimeout: 10s
+        retryOn: gateway-error,connect-failure,refused-stream
+
+    - match:
+        - uri:
+            prefix: /api/v1/control
+      route:
+        - destination:
+            host: control-service
+            port:
+              number: 8080
+          weight: 100
+      timeout: 5s  # Low latency for control
+
+    - match:
+        - uri:
+            prefix: /api/v1/monitoring
+      route:
+        - destination:
+            host: monitoring-service
+            port:
+              number: 8080
+          weight: 100
+
+    # GraphQL API
+    - match:
+        - uri:
+            exact: /graphql
+      route:
+        - destination:
+            host: graphql-gateway
+            port:
+              number: 8080
+
+    # WebSocket for Real-time
+    - match:
+        - uri:
+            prefix: /ws
+      route:
+        - destination:
+            host: websocket-service
+            port:
+              number: 8080
+      timeout: 3600s  # 1 hour for WebSocket
+
+    # Default - Frontend
+    - match:
+        - uri:
+            prefix: /
+      route:
+        - destination:
+            host: frontend-service
+            port:
+              number: 3000
+
+---
+# =============================================================================
+# Canary Deployment VirtualService
+# =============================================================================
+
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: sludgeai-canary
+  namespace: sludge-ai
+  annotations:
+    description: "Canary deployment for AI model updates"
+spec:
+  hosts:
+    - prediction-service
+  http:
+    # A/B Testing with Header-based routing
+    - match:
+        - headers:
+            x-canary:
+              exact: "true"
+      route:
+        - destination:
+            host: prediction-service
+            subset: canary
+          weight: 100
+
+    # Percentage-based Canary
+    - route:
+        - destination:
+            host: prediction-service
+            subset: stable
+          weight: 90
+        - destination:
+            host: prediction-service
+            subset: canary
+          weight: 10
+
+---
+# =============================================================================
+# ML Model Serving VirtualService
+# =============================================================================
+
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: ml-serving-routes
+  namespace: sludge-ai
+spec:
+  hosts:
+    - "ml.sludge.kaist.ac.kr"
+  gateways:
+    - sludgeai-gateway
+  http:
+    # LSTM Model
+    - match:
+        - uri:
+            prefix: /v1/models/lstm
+      route:
+        - destination:
+            host: lstm-serving
+            port:
+              number: 8501
+
+    # RL Controller Model
+    - match:
+        - uri:
+            prefix: /v1/models/rl-controller
+      route:
+        - destination:
+            host: rl-serving
+            port:
+              number: 8501
+
+    # Autoencoder Anomaly Detection
+    - match:
+        - uri:
+            prefix: /v1/models/autoencoder
+      route:
+        - destination:
+            host: autoencoder-serving
+            port:
+              number: 8501
+
+    # Model Registry
+    - match:
+        - uri:
+            prefix: /v1/registry
+      route:
+        - destination:
+            host: mlflow-service
+            port:
+              number: 5000

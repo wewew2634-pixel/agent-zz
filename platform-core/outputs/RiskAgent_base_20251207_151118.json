@@ -1,0 +1,191 @@
+{
+  "agent_name": "RiskAgent",
+  "status": "success",
+  "timestamp": "2025-12-07 15:11:18",
+  "data": {
+    "risks": [
+      {
+        "id": "customer_failure",
+        "name": "고객 확보 실패",
+        "category": "시장",
+        "probability": 0.3,
+        "probability_level": "중간",
+        "impact_cost": 0,
+        "impact_delay_months": 0,
+        "expected_cost": 75000.0,
+        "risk_score": 1.5,
+        "risk_level": "중간",
+        "mitigation": "파일럿 무료 제공, 레퍼런스 구축"
+      },
+      {
+        "id": "tech_delay",
+        "name": "기술 개발 지연",
+        "category": "기술",
+        "probability": 0.4,
+        "probability_level": "중간",
+        "impact_cost": 10000,
+        "impact_delay_months": 3,
+        "expected_cost": 4000.0,
+        "risk_score": 1.0,
+        "risk_level": "중간",
+        "mitigation": "MVP 우선 개발, 애자일 방법론 적용"
+      },
+      {
+        "id": "key_person_leave",
+        "name": "핵심 인력 이탈",
+        "category": "인력",
+        "probability": 0.2,
+        "probability_level": "중간",
+        "impact_cost": 5000,
+        "impact_delay_months": 2,
+        "expected_cost": 1000.0,
+        "risk_score": 0.3,
+        "risk_level": "낮음",
+        "mitigation": "스톡옵션, 기술 문서화, 지식 공유"
+      },
+      {
+        "id": "competitor_entry",
+        "name": "경쟁사 진입",
+        "category": "경쟁",
+        "probability": 0.5,
+        "probability_level": "높음",
+        "impact_cost": 0,
+        "impact_delay_months": 0,
+        "expected_cost": 50000.0,
+        "risk_score": 0.0,
+        "risk_level": "낮음",
+        "mitigation": "특허 확보, 빠른 시장 선점"
+      },
+      {
+        "id": "funding_failure",
+        "name": "자금 조달 실패",
+        "category": "재무",
+        "probability": 0.3,
+        "probability_level": "중간",
+        "impact_cost": 0,
+        "impact_delay_months": 0,
+        "expected_cost": 0.0,
+        "risk_score": 0.0,
+        "risk_level": "낮음",
+        "mitigation": "다단계 펀딩, 정부지원 병행"
+      },
+      {
+        "id": "policy_change",
+        "name": "정책 변경",
+        "category": "규제",
+        "probability": 0.1,
+        "probability_level": "낮음",
+        "impact_cost": 0,
+        "impact_delay_months": 0,
+        "expected_cost": 0.0,
+        "risk_score": 0.0,
+        "risk_level": "낮음",
+        "mitigation": "다양한 수익원 확보, 정책 모니터링"
+      }
+    ],
+    "total_expected_risk_cost": 130000.0,
+    "high_risks": [],
+    "medium_risks": [
+      {
+        "id": "customer_failure",
+        "name": "고객 확보 실패",
+        "category": "시장",
+        "probability": 0.3,
+        "probability_level": "중간",
+        "impact_cost": 0,
+        "impact_delay_months": 0,
+        "expected_cost": 75000.0,
+        "risk_score": 1.5,
+        "risk_level": "중간",
+        "mitigation": "파일럿 무료 제공, 레퍼런스 구축"
+      },
+      {
+        "id": "tech_delay",
+        "name": "기술 개발 지연",
+        "category": "기술",
+        "probability": 0.4,
+        "probability_level": "중간",
+        "impact_cost": 10000,
+        "impact_delay_months": 3,
+        "expected_cost": 4000.0,
+        "risk_score": 1.0,
+        "risk_level": "중간",
+        "mitigation": "MVP 우선 개발, 애자일 방법론 적용"
+      }
+    ],
+    "low_risks": [
+      {
+        "id": "key_person_leave",
+        "name": "핵심 인력 이탈",
+        "category": "인력",
+        "probability": 0.2,
+        "probability_level": "중간",
+        "impact_cost": 5000,
+        "impact_delay_months": 2,
+        "expected_cost": 1000.0,
+        "risk_score": 0.3,
+        "risk_level": "낮음",
+        "mitigation": "스톡옵션, 기술 문서화, 지식 공유"
+      },
+      {
+        "id": "competitor_entry",
+        "name": "경쟁사 진입",
+        "category": "경쟁",
+        "probability": 0.5,
+        "probability_level": "높음",
+        "impact_cost": 0,
+        "impact_delay_months": 0,
+        "expected_cost": 50000.0,
+        "risk_score": 0.0,
+        "risk_level": "낮음",
+        "mitigation": "특허 확보, 빠른 시장 선점"
+      },
+      {
+        "id": "funding_failure",
+        "name": "자금 조달 실패",
+        "category": "재무",
+        "probability": 0.3,
+        "probability_level": "중간",
+        "impact_cost": 0,
+        "impact_delay_months": 0,
+        "expected_cost": 0.0,
+        "risk_score": 0.0,
+        "risk_level": "낮음",
+        "mitigation": "다단계 펀딩, 정부지원 병행"
+      },
+      {
+        "id": "policy_change",
+        "name": "정책 변경",
+        "category": "규제",
+        "probability": 0.1,
+        "probability_level": "낮음",
+        "impact_cost": 0,
+        "impact_delay_months": 0,
+        "expected_cost": 0.0,
+        "risk_score": 0.0,
+        "risk_level": "낮음",
+        "mitigation": "다양한 수익원 확보, 정책 모니터링"
+      }
+    ],
+    "kill_criteria": {
+      "max_consecutive_loss_months": 24,
+      "max_cumulative_loss": 100000,
+      "min_cash_balance": 5000
+    },
+    "risk_summary": {
+      "total_risks": 6,
+      "high_count": 0,
+      "medium_count": 2,
+      "low_count": 4
+    }
+  },
+  "summary": "\n⚠️ 리스크 분석 결과 (base 시나리오)\n\n■ 리스크 매트릭스\n  리스크            | 확률  | 영향(비용) | 리스크 수준\n  ------------------|-------|-----------|------------\n  고객 확보 실패         |   30% |         0 | 중간\n  기술 개발 지연         |   40% |    10,000 | 중간\n  핵심 인력 이탈         |   20% |     5,000 | 낮음\n  경쟁사 진입           |   50% |         0 | 낮음\n  자금 조달 실패         |   30% |         0 | 낮음\n  정책 변경            |   10% |         0 | 낮음\n\n■ 리스크 요약\n  - 총 리스크: 6개\n  - 높음: 0개 / 중간: 2개 / 낮음: 4개\n  - 예상 리스크 비용: 130,000만원\n\n■ Kill Criteria (사업 중단 조건)\n  - 연속 적자: 24개월\n  - 누적 손실: 100,000만원\n  - 최소 현금: 5,000만원\n",
+  "recommendations": [
+    "기술 개발 지연 대비 버퍼 기간 확보 (1-2개월)",
+    "고객 확보 리스크 완화를 위한 파일럿 무료 제공",
+    "핵심 인력 이탈 방지를 위한 스톡옵션 + 기술 문서화",
+    "6개월 이상 런웨이 유지하며 펀딩 진행"
+  ],
+  "warnings": [],
+  "errors": []
+}

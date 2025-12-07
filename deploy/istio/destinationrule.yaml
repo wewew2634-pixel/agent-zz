@@ -1,0 +1,281 @@
+# =============================================================================
+# SludgeAI Istio DestinationRule Configuration
+# Traffic Policy, Load Balancing, Circuit Breaking
+# =============================================================================
+
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: prediction-service-dr
+  namespace: sludge-ai
+spec:
+  host: prediction-service
+  trafficPolicy:
+    # Connection Pool Settings
+    connectionPool:
+      tcp:
+        maxConnections: 100
+        connectTimeout: 30s
+      http:
+        h2UpgradePolicy: UPGRADE
+        http1MaxPendingRequests: 100
+        http2MaxRequests: 1000
+        maxRequestsPerConnection: 100
+        maxRetries: 3
+
+    # Load Balancing
+    loadBalancer:
+      simple: ROUND_ROBIN
+      localityLbSetting:
+        enabled: true
+        failover:
+          - from: ap-northeast-2
+            to: ap-northeast-1
+
+    # Circuit Breaker
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+      minHealthPercent: 30
+
+  # Subsets for Canary
+  subsets:
+    - name: stable
+      labels:
+        version: stable
+      trafficPolicy:
+        connectionPool:
+          http:
+            http2MaxRequests: 500
+
+    - name: canary
+      labels:
+        version: canary
+      trafficPolicy:
+        connectionPool:
+          http:
+            http2MaxRequests: 100
+
+---
+# =============================================================================
+# Control Service - Low Latency Configuration
+# =============================================================================
+
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: control-service-dr
+  namespace: sludge-ai
+spec:
+  host: control-service
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 50
+        connectTimeout: 5s
+      http:
+        h2UpgradePolicy: UPGRADE
+        http1MaxPendingRequests: 50
+        http2MaxRequests: 200
+        maxRequestsPerConnection: 50
+
+    loadBalancer:
+      simple: LEAST_REQUEST  # Best for low latency
+
+    outlierDetection:
+      consecutive5xxErrors: 3
+      interval: 5s
+      baseEjectionTime: 10s
+      maxEjectionPercent: 30
+
+  subsets:
+    - name: primary
+      labels:
+        app: control-service
+        tier: primary
+
+    - name: backup
+      labels:
+        app: control-service
+        tier: backup
+
+---
+# =============================================================================
+# Monitoring Service
+# =============================================================================
+
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: monitoring-service-dr
+  namespace: sludge-ai
+spec:
+  host: monitoring-service
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 200
+      http:
+        http2MaxRequests: 500
+
+    loadBalancer:
+      simple: ROUND_ROBIN
+
+    outlierDetection:
+      consecutiveGatewayErrors: 10
+      interval: 30s
+      baseEjectionTime: 60s
+
+---
+# =============================================================================
+# ML Model Serving - GPU Optimized
+# =============================================================================
+
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: lstm-serving-dr
+  namespace: sludge-ai
+spec:
+  host: lstm-serving
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 20
+        connectTimeout: 60s
+      http:
+        http2MaxRequests: 50
+        maxRetries: 2
+
+    loadBalancer:
+      consistentHash:
+        httpHeaderName: x-batch-id  # Sticky routing for batch inference
+
+    outlierDetection:
+      consecutive5xxErrors: 3
+      interval: 10s
+      baseEjectionTime: 120s  # Longer for GPU pods
+
+---
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: rl-serving-dr
+  namespace: sludge-ai
+spec:
+  host: rl-serving
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 30
+      http:
+        http2MaxRequests: 100
+
+    loadBalancer:
+      simple: LEAST_REQUEST
+
+---
+# =============================================================================
+# WebSocket Service - Long-lived Connections
+# =============================================================================
+
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: websocket-service-dr
+  namespace: sludge-ai
+spec:
+  host: websocket-service
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 10000
+        connectTimeout: 10s
+        tcpKeepalive:
+          time: 60s
+          interval: 10s
+          probes: 3
+      http:
+        http1MaxPendingRequests: 1000
+        idleTimeout: 3600s  # 1 hour
+
+    loadBalancer:
+      consistentHash:
+        httpCookie:
+          name: ws-session
+          ttl: 3600s
+
+---
+# =============================================================================
+# GraphQL Gateway
+# =============================================================================
+
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: graphql-gateway-dr
+  namespace: sludge-ai
+spec:
+  host: graphql-gateway
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 100
+      http:
+        http2MaxRequests: 500
+        maxRequestsPerConnection: 200
+
+    loadBalancer:
+      simple: ROUND_ROBIN
+
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 15s
+      baseEjectionTime: 30s
+
+---
+# =============================================================================
+# Frontend Service
+# =============================================================================
+
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: frontend-service-dr
+  namespace: sludge-ai
+spec:
+  host: frontend-service
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 500
+      http:
+        http2MaxRequests: 1000
+
+    loadBalancer:
+      simple: ROUND_ROBIN
+
+---
+# =============================================================================
+# MLflow Service
+# =============================================================================
+
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: mlflow-service-dr
+  namespace: sludge-ai
+spec:
+  host: mlflow-service
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 50
+        connectTimeout: 30s
+      http:
+        http2MaxRequests: 100
+
+    loadBalancer:
+      simple: ROUND_ROBIN

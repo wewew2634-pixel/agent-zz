@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sludge-api-config
+  namespace: sludge-ai
+  labels:
+    app: sludge-api
+data:
+  # 애플리케이션 설정
+  LOG_LEVEL: "INFO"
+  DEVICE: "cpu"
+  WORKERS: "4"
+
+  # 모델 설정
+  MODEL_PATH: "/app/data/models"
+  LSTM_MODEL: "lstm_predictor_best.pt"
+  RL_MODEL: "ppo_controller_v1.pt"
+  VAE_MODEL: "vae_anomaly_best.pt"
+
+  # Edge AI 설정
+  ONNX_PROVIDERS: "CPUExecutionProvider"
+  INFERENCE_TIMEOUT_MS: "10"
+
+  # 모니터링
+  PROMETHEUS_ENABLED: "true"
+  METRICS_PORT: "9090"

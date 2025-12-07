@@ -1,0 +1,153 @@
+{
+  "agent_name": "MarketAgent",
+  "status": "success",
+  "timestamp": "2025-12-07 15:11:18",
+  "data": {
+    "market_size": {
+      "tam": {
+        "value": 12000,
+        "unit": "억원/년",
+        "description": "전체 슬러지 처리 시장"
+      },
+      "sam": {
+        "value": 3000,
+        "unit": "억원/년",
+        "description": "AI 최적화 도입 가능 시장"
+      },
+      "som": {
+        "value": 150.0,
+        "unit": "억원/년",
+        "description": "5년 목표 획득 시장"
+      }
+    },
+    "growth_rate": 8.5,
+    "market_projection": [
+      {
+        "year": 2025,
+        "tam": 13020.0,
+        "sam": 3255.0,
+        "target_share": 4.61
+      },
+      {
+        "year": 2026,
+        "tam": 14127.0,
+        "sam": 3532.0,
+        "target_share": 4.25
+      },
+      {
+        "year": 2027,
+        "tam": 15327.0,
+        "sam": 3832.0,
+        "target_share": 3.91
+      },
+      {
+        "year": 2028,
+        "tam": 16630.0,
+        "sam": 4158.0,
+        "target_share": 3.61
+      },
+      {
+        "year": 2029,
+        "tam": 18044.0,
+        "sam": 4511.0,
+        "target_share": 3.33
+      }
+    ],
+    "competitive_analysis": {
+      "total_competitors": 5,
+      "main_competitors": [
+        "현대엔지니어링",
+        "삼성엔지니어링",
+        "코오롱환경에너지"
+      ],
+      "our_strengths": [
+        "AI 기술력",
+        "가격 경쟁력",
+        "현지화",
+        "도입 용이성"
+      ],
+      "our_weaknesses": [
+        "레퍼런스",
+        "브랜드 인지도"
+      ]
+    },
+    "customer_segments": {
+      "public_sector": {
+        "percentage": 80,
+        "characteristics": [
+          "예산 주기에 따른 구매",
+          "입찰 프로세스 필수",
+          "장기 계약 선호"
+        ],
+        "key_decision_factors": [
+          "가격 경쟁력",
+          "기술 안정성",
+          "유지보수 지원"
+        ]
+      },
+      "private_sector": {
+        "percentage": 20,
+        "characteristics": [
+          "빠른 의사결정",
+          "ROI 중심 평가",
+          "파일럿 후 도입"
+        ],
+        "key_decision_factors": [
+          "에너지 절감 효과",
+          "투자 회수 기간",
+          "기술 혁신성"
+        ]
+      }
+    },
+    "market_trends": {
+      "drivers": [
+        {
+          "name": "탄소중립 정책",
+          "impact": "high",
+          "description": "2050 탄소중립 목표로 에너지 효율화 수요 증가"
+        },
+        {
+          "name": "에너지 비용 상승",
+          "impact": "high",
+          "description": "전기료 인상으로 에너지 절감 솔루션 수요 증가"
+        },
+        {
+          "name": "디지털 전환",
+          "impact": "medium",
+          "description": "공공 인프라의 스마트화 추진"
+        },
+        {
+          "name": "인력 부족",
+          "impact": "medium",
+          "description": "숙련 운영자 감소로 자동화 수요 증가"
+        }
+      ],
+      "barriers": [
+        {
+          "name": "공공조달 복잡성",
+          "impact": "high",
+          "description": "긴 의사결정 과정, 예산 주기"
+        },
+        {
+          "name": "보수적 문화",
+          "impact": "medium",
+          "description": "신기술 도입에 대한 저항"
+        },
+        {
+          "name": "레퍼런스 요구",
+          "impact": "high",
+          "description": "실적 없이는 수주 어려움"
+        }
+      ]
+    }
+  },
+  "summary": "\n📊 시장 분석 결과 (base 시나리오)\n\n■ 시장 규모 (2024년 기준)\n  - TAM (전체 시장): 12,000.0억원\n  - SAM (접근 가능): 3,000.0억원\n  - SOM (목표 시장): 150.0억원\n\n■ 시장 성장률: 연 8.5%\n\n■ 경쟁 현황\n  - 주요 경쟁사: 현대엔지니어링, 삼성엔지니어링, 코오롱환경에너지\n  - 당사 강점: AI 기술력, 가격 경쟁력, 현지화, 도입 용이성\n  - 보완 필요: 레퍼런스, 브랜드 인지도\n\n■ 5년 후 예상\n  - TAM: 18,044.0억원\n  - 목표 점유율: 3.33%\n",
+  "recommendations": [
+    "대형 처리장(50개소) 집중 공략으로 초기 레퍼런스 확보",
+    "경쟁사 대비 가격 30% 낮게 설정하여 진입장벽 돌파",
+    "파일럿 무료 제공으로 기술력 입증 기회 확보",
+    "탄소중립 정책 연계 마케팅 강화"
+  ],
+  "warnings": [],
+  "errors": []
+}

@@ -1,0 +1,734 @@
+# =============================================================================
+# SludgeAI API Gateway - Kong Configuration
+# Enterprise API Management with Rate Limiting & Security
+# =============================================================================
+
+# =============================================================================
+# Format Version
+# =============================================================================
+_format_version: "3.0"
+_transform: true
+
+# =============================================================================
+# Services Configuration
+# =============================================================================
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Prediction Service
+  # ---------------------------------------------------------------------------
+  - name: prediction-service
+    url: http://prediction-service:8080
+    protocol: http
+    connect_timeout: 10000
+    write_timeout: 60000
+    read_timeout: 60000
+    retries: 3
+    tags:
+      - ai
+      - prediction
+      - core
+    routes:
+      - name: prediction-routes
+        paths:
+          - /api/v1/predictions
+        methods:
+          - GET
+          - POST
+        strip_path: false
+        preserve_host: true
+        protocols:
+          - https
+        tags:
+          - prediction
+
+  # ---------------------------------------------------------------------------
+  # Control Service
+  # ---------------------------------------------------------------------------
+  - name: control-service
+    url: http://control-service:8080
+    protocol: http
+    connect_timeout: 5000
+    write_timeout: 30000
+    read_timeout: 30000
+    retries: 2
+    tags:
+      - ai
+      - control
+      - core
+    routes:
+      - name: control-routes
+        paths:
+          - /api/v1/control
+        methods:
+          - GET
+          - POST
+          - PUT
+        strip_path: false
+        preserve_host: true
+        protocols:
+          - https
+        tags:
+          - control
+
+  # ---------------------------------------------------------------------------
+  # Monitoring Service
+  # ---------------------------------------------------------------------------
+  - name: monitoring-service
+    url: http://monitoring-service:8080
+    protocol: http
+    connect_timeout: 5000
+    write_timeout: 30000
+    read_timeout: 30000
+    retries: 3
+    tags:
+      - monitoring
+      - core
+    routes:
+      - name: monitoring-routes
+        paths:
+          - /api/v1/monitoring
+        methods:
+          - GET
+        strip_path: false
+        protocols:
+          - https
+        tags:
+          - monitoring
+
+  # ---------------------------------------------------------------------------
+  # Simulation Service
+  # ---------------------------------------------------------------------------
+  - name: simulation-service
+    url: http://simulation-service:8080
+    protocol: http
+    connect_timeout: 10000
+    write_timeout: 120000
+    read_timeout: 120000
+    retries: 1
+    tags:
+      - simulation
+      - analytics
+    routes:
+      - name: simulation-routes
+        paths:
+          - /api/v1/simulation
+        methods:
+          - GET
+          - POST
+        strip_path: false
+        protocols:
+          - https
+        tags:
+          - simulation
+
+  # ---------------------------------------------------------------------------
+  # Agent Service
+  # ---------------------------------------------------------------------------
+  - name: agent-service
+    url: http://agent-service:8080
+    protocol: http
+    connect_timeout: 10000
+    write_timeout: 60000
+    read_timeout: 60000
+    retries: 2
+    tags:
+      - agents
+      - ai
+    routes:
+      - name: agent-routes
+        paths:
+          - /api/v1/agents
+        methods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+        strip_path: false
+        protocols:
+          - https
+        tags:
+          - agents
+
+  # ---------------------------------------------------------------------------
+  # Edge API (for edge devices)
+  # ---------------------------------------------------------------------------
+  - name: edge-service
+    url: http://edge-gateway:8080
+    protocol: http
+    connect_timeout: 5000
+    write_timeout: 10000
+    read_timeout: 10000
+    retries: 1
+    tags:
+      - edge
+      - iot
+    routes:
+      - name: edge-routes
+        paths:
+          - /api/v1/edge
+        methods:
+          - GET
+          - POST
+        strip_path: false
+        protocols:
+          - https
+        tags:
+          - edge
+
+  # ---------------------------------------------------------------------------
+  # GraphQL API
+  # ---------------------------------------------------------------------------
+  - name: graphql-service
+    url: http://graphql-service:8080
+    protocol: http
+    connect_timeout: 10000
+    write_timeout: 60000
+    read_timeout: 60000
+    retries: 2
+    tags:
+      - graphql
+      - api
+    routes:
+      - name: graphql-routes
+        paths:
+          - /graphql
+        methods:
+          - GET
+          - POST
+        strip_path: false
+        protocols:
+          - https
+        tags:
+          - graphql
+
+  # ---------------------------------------------------------------------------
+  # WebSocket Service
+  # ---------------------------------------------------------------------------
+  - name: websocket-service
+    url: http://websocket-service:8080
+    protocol: http
+    connect_timeout: 60000
+    write_timeout: 3600000
+    read_timeout: 3600000
+    retries: 0
+    tags:
+      - websocket
+      - realtime
+    routes:
+      - name: websocket-routes
+        paths:
+          - /ws
+        protocols:
+          - https
+          - wss
+        tags:
+          - websocket
+
+  # ---------------------------------------------------------------------------
+  # Health Check Endpoint
+  # ---------------------------------------------------------------------------
+  - name: health-service
+    url: http://health-aggregator:8080
+    protocol: http
+    connect_timeout: 3000
+    read_timeout: 5000
+    tags:
+      - health
+      - internal
+    routes:
+      - name: health-routes
+        paths:
+          - /health
+          - /ready
+          - /live
+        methods:
+          - GET
+        strip_path: false
+        protocols:
+          - http
+          - https
+
+# =============================================================================
+# Consumers (API Clients)
+# =============================================================================
+
+consumers:
+
+  # Premium Tier Consumers
+  - username: kaist-research
+    custom_id: tenant-kaist-001
+    tags:
+      - premium
+      - research
+    keyauth_credentials:
+      - key: kaist-api-key-prod-2024
+
+  - username: kwater-operations
+    custom_id: tenant-kwater-001
+    tags:
+      - standard
+      - operations
+    keyauth_credentials:
+      - key: kwater-api-key-prod-2024
+
+  # Edge Devices
+  - username: edge-device-pool
+    custom_id: edge-devices
+    tags:
+      - edge
+      - iot
+    keyauth_credentials:
+      - key: edge-devices-api-key-2024
+
+  # Internal Services
+  - username: internal-services
+    custom_id: internal
+    tags:
+      - internal
+      - system
+    keyauth_credentials:
+      - key: internal-services-api-key-2024
+
+# =============================================================================
+# Plugins Configuration
+# =============================================================================
+
+plugins:
+
+  # ---------------------------------------------------------------------------
+  # Global Rate Limiting
+  # ---------------------------------------------------------------------------
+  - name: rate-limiting
+    config:
+      minute: 1000
+      hour: 50000
+      policy: redis
+      redis_host: redis
+      redis_port: 6379
+      redis_database: 1
+      fault_tolerant: true
+      hide_client_headers: false
+      error_code: 429
+      error_message: "API rate limit exceeded. Please retry later."
+    tags:
+      - global
+      - rate-limiting
+
+  # ---------------------------------------------------------------------------
+  # Request Size Limiting
+  # ---------------------------------------------------------------------------
+  - name: request-size-limiting
+    config:
+      allowed_payload_size: 10
+      size_unit: megabytes
+      require_content_length: false
+    tags:
+      - global
+      - security
+
+  # ---------------------------------------------------------------------------
+  # CORS Configuration
+  # ---------------------------------------------------------------------------
+  - name: cors
+    config:
+      origins:
+        - "https://dashboard.sludge.kaist.ac.kr"
+        - "https://admin.sludge.kaist.ac.kr"
+        - "https://app.sludge.kaist.ac.kr"
+      methods:
+        - GET
+        - POST
+        - PUT
+        - DELETE
+        - OPTIONS
+        - PATCH
+      headers:
+        - Accept
+        - Accept-Version
+        - Authorization
+        - Content-Length
+        - Content-Type
+        - X-Request-ID
+        - X-Tenant-ID
+        - X-API-Version
+      exposed_headers:
+        - X-Auth-Token
+        - X-Request-ID
+        - X-RateLimit-Limit
+        - X-RateLimit-Remaining
+      credentials: true
+      max_age: 3600
+      preflight_continue: false
+    tags:
+      - global
+      - cors
+
+  # ---------------------------------------------------------------------------
+  # Request Transformer
+  # ---------------------------------------------------------------------------
+  - name: request-transformer
+    config:
+      add:
+        headers:
+          - "X-Gateway-ID:kong-sludge-ai"
+          - "X-Request-Start:$(date +%s%3N)"
+    tags:
+      - global
+      - transformation
+
+  # ---------------------------------------------------------------------------
+  # Response Transformer
+  # ---------------------------------------------------------------------------
+  - name: response-transformer
+    config:
+      add:
+        headers:
+          - "X-Powered-By:SludgeAI-Platform"
+          - "X-API-Version:v1"
+      remove:
+        headers:
+          - Server
+          - X-Powered-By
+    tags:
+      - global
+      - security
+
+  # ---------------------------------------------------------------------------
+  # IP Restriction (Security)
+  # ---------------------------------------------------------------------------
+  - name: ip-restriction
+    service: control-service
+    config:
+      allow:
+        - 10.0.0.0/8
+        - 172.16.0.0/12
+        - 192.168.0.0/16
+        - 203.252.0.0/16  # KAIST Network
+      status: 403
+      message: "Access denied from this IP address"
+    tags:
+      - security
+      - control
+
+  # ---------------------------------------------------------------------------
+  # Bot Detection
+  # ---------------------------------------------------------------------------
+  - name: bot-detection
+    config:
+      deny:
+        - curl
+        - wget
+        - python-requests
+    enabled: false  # Disable for now (API clients use these)
+    tags:
+      - security
+
+  # ---------------------------------------------------------------------------
+  # Prometheus Metrics
+  # ---------------------------------------------------------------------------
+  - name: prometheus
+    config:
+      per_consumer: true
+      status_code_metrics: true
+      latency_metrics: true
+      bandwidth_metrics: true
+      upstream_health_metrics: true
+    tags:
+      - monitoring
+      - metrics
+
+  # ---------------------------------------------------------------------------
+  # Zipkin Tracing
+  # ---------------------------------------------------------------------------
+  - name: zipkin
+    config:
+      http_endpoint: http://jaeger-collector:9411/api/v2/spans
+      sample_ratio: 0.1
+      include_credential: true
+      traceid_byte_count: 16
+      header_type: b3-single
+      default_header_type: b3-single
+      tags_header: Zipkin-Tags
+    tags:
+      - tracing
+      - observability
+
+  # ---------------------------------------------------------------------------
+  # Request/Response Logging
+  # ---------------------------------------------------------------------------
+  - name: http-log
+    config:
+      http_endpoint: http://log-collector:8080/logs
+      method: POST
+      timeout: 10000
+      keepalive: 60000
+      retry_count: 3
+      queue_size: 10000
+      flush_timeout: 2
+      content_type: application/json
+    tags:
+      - logging
+      - audit
+
+  # ---------------------------------------------------------------------------
+  # JWT Authentication (Global)
+  # ---------------------------------------------------------------------------
+  - name: jwt
+    config:
+      key_claim_name: kid
+      claims_to_verify:
+        - exp
+        - nbf
+      cookie_names: []
+      header_names:
+        - authorization
+      uri_param_names: []
+      run_on_preflight: true
+      maximum_expiration: 86400
+    enabled: false  # Enable per-route
+    tags:
+      - authentication
+
+  # ---------------------------------------------------------------------------
+  # API Key Authentication
+  # ---------------------------------------------------------------------------
+  - name: key-auth
+    config:
+      key_names:
+        - X-API-Key
+        - apikey
+      key_in_body: false
+      key_in_header: true
+      key_in_query: true
+      hide_credentials: true
+      run_on_preflight: true
+    tags:
+      - authentication
+
+  # ---------------------------------------------------------------------------
+  # ACL (Access Control Lists)
+  # ---------------------------------------------------------------------------
+  - name: acl
+    service: control-service
+    config:
+      allow:
+        - premium
+        - admin
+      deny: []
+      hide_groups_header: true
+    tags:
+      - authorization
+
+# =============================================================================
+# Service-Specific Rate Limiting
+# =============================================================================
+
+  # Prediction Service - Higher limits
+  - name: rate-limiting
+    service: prediction-service
+    config:
+      minute: 200
+      hour: 10000
+      policy: redis
+      redis_host: redis
+      redis_port: 6379
+    tags:
+      - prediction
+      - rate-limiting
+
+  # Control Service - Stricter limits (safety critical)
+  - name: rate-limiting
+    service: control-service
+    config:
+      minute: 60
+      hour: 3000
+      policy: redis
+      redis_host: redis
+      redis_port: 6379
+    tags:
+      - control
+      - rate-limiting
+
+  # Edge Service - High volume
+  - name: rate-limiting
+    service: edge-service
+    config:
+      minute: 1000
+      hour: 100000
+      policy: redis
+      redis_host: redis
+      redis_port: 6379
+    tags:
+      - edge
+      - rate-limiting
+
+  # Simulation Service - Low limits (compute intensive)
+  - name: rate-limiting
+    service: simulation-service
+    config:
+      minute: 10
+      hour: 100
+      policy: redis
+      redis_host: redis
+      redis_port: 6379
+    tags:
+      - simulation
+      - rate-limiting
+
+# =============================================================================
+# Consumer-Specific Rate Limiting
+# =============================================================================
+
+  # Premium consumers get higher limits
+  - name: rate-limiting
+    consumer: kaist-research
+    config:
+      minute: 500
+      hour: 30000
+      policy: redis
+      redis_host: redis
+      redis_port: 6379
+    tags:
+      - premium
+      - rate-limiting
+
+  # Standard consumers
+  - name: rate-limiting
+    consumer: kwater-operations
+    config:
+      minute: 200
+      hour: 10000
+      policy: redis
+      redis_host: redis
+      redis_port: 6379
+    tags:
+      - standard
+      - rate-limiting
+
+  # Edge devices (high volume, low latency requirements)
+  - name: rate-limiting
+    consumer: edge-device-pool
+    config:
+      minute: 5000
+      hour: 500000
+      policy: redis
+      redis_host: redis
+      redis_port: 6379
+    tags:
+      - edge
+      - rate-limiting
+
+# =============================================================================
+# Upstreams (Load Balancing)
+# =============================================================================
+
+upstreams:
+
+  - name: prediction-upstream
+    algorithm: round-robin
+    slots: 10000
+    healthchecks:
+      active:
+        healthy:
+          http_statuses:
+            - 200
+            - 201
+          interval: 5
+          successes: 2
+        unhealthy:
+          http_failures: 3
+          http_statuses:
+            - 500
+            - 502
+            - 503
+          interval: 5
+          tcp_failures: 2
+          timeouts: 3
+        type: http
+        http_path: /health
+        https_verify_certificate: false
+        timeout: 3
+        concurrency: 10
+      passive:
+        healthy:
+          http_statuses:
+            - 200
+            - 201
+            - 202
+          successes: 2
+        unhealthy:
+          http_failures: 3
+          http_statuses:
+            - 500
+            - 502
+            - 503
+          tcp_failures: 2
+          timeouts: 3
+        type: http
+      threshold: 0
+    targets:
+      - target: prediction-service-1:8080
+        weight: 100
+      - target: prediction-service-2:8080
+        weight: 100
+    tags:
+      - prediction
+      - upstream
+
+  - name: control-upstream
+    algorithm: least-connections
+    slots: 10000
+    healthchecks:
+      active:
+        healthy:
+          interval: 3
+          successes: 2
+        unhealthy:
+          http_failures: 2
+          interval: 3
+          timeouts: 2
+        http_path: /health
+        timeout: 2
+    targets:
+      - target: control-service-1:8080
+        weight: 100
+      - target: control-service-2:8080
+        weight: 100
+    tags:
+      - control
+      - upstream
+
+# =============================================================================
+# Certificates (TLS)
+# =============================================================================
+
+certificates:
+  - cert: |
+      -----BEGIN CERTIFICATE-----
+      # TLS Certificate for api.sludge.kaist.ac.kr
+      -----END CERTIFICATE-----
+    key: |
+      -----BEGIN PRIVATE KEY-----
+      # TLS Private Key
+      -----END PRIVATE KEY-----
+    snis:
+      - name: api.sludge.kaist.ac.kr
+      - name: "*.sludge.kaist.ac.kr"
+    tags:
+      - production
+      - tls
+
+# =============================================================================
+# Vaults (Secret Management)
+# =============================================================================
+
+vaults:
+  - prefix: sludge-ai-secrets
+    name: env
+    description: Environment variable secrets
+    config:
+      prefix: KONG_SECRET_
+    tags:
+      - secrets

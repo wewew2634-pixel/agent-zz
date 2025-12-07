@@ -1,0 +1,291 @@
+# =============================================================================
+# SludgeAI Chaos Engineering - Network Chaos Experiments
+# Latency, Packet Loss, Network Partition
+# =============================================================================
+
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  name: prediction-network-latency
+  namespace: sludge-ai
+  labels:
+    chaos.type: network-latency
+spec:
+  engineState: 'active'
+  appinfo:
+    appns: 'sludge-ai'
+    applabel: 'app=prediction-service'
+    appkind: 'deployment'
+  chaosServiceAccount: litmus-admin
+  experiments:
+    - name: pod-network-latency
+      spec:
+        components:
+          env:
+            # 네트워크 지연 (ms)
+            - name: NETWORK_LATENCY
+              value: '100'
+
+            # 지연 시간
+            - name: TOTAL_CHAOS_DURATION
+              value: '60'
+
+            # 대상 서비스
+            - name: DESTINATION_IPS
+              value: 'lstm-serving,rl-serving'
+
+            # 네트워크 인터페이스
+            - name: NETWORK_INTERFACE
+              value: 'eth0'
+
+            # 지터 (변동)
+            - name: JITTER
+              value: '20'
+
+            # Container Runtime
+            - name: CONTAINER_RUNTIME
+              value: 'containerd'
+
+        probe:
+          - name: 'prediction-latency-check'
+            type: 'promProbe'
+            mode: 'Continuous'
+            runProperties:
+              probeTimeout: 10
+              retry: 3
+              interval: 10
+            promProbe/inputs:
+              endpoint: 'http://prometheus:9090'
+              query: 'histogram_quantile(0.99, rate(prediction_latency_seconds_bucket{service="prediction-service"}[1m]))'
+              comparator:
+                type: 'float'
+                criteria: '<'
+                value: '2.0'  # 2초 미만
+
+---
+# =============================================================================
+# Control Service Network Partition
+# =============================================================================
+
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  name: control-network-partition
+  namespace: sludge-ai
+  annotations:
+    litmuschaos.io/critical: 'true'
+spec:
+  engineState: 'active'
+  appinfo:
+    appns: 'sludge-ai'
+    applabel: 'app=control-service'
+    appkind: 'deployment'
+  chaosServiceAccount: litmus-admin
+  experiments:
+    - name: pod-network-partition
+      spec:
+        components:
+          env:
+            # 파티션 지속 시간
+            - name: TOTAL_CHAOS_DURATION
+              value: '30'
+
+            # 대상 Pod
+            - name: PODS_AFFECTED_PERC
+              value: '30'
+
+            # Policy (inbound/outbound)
+            - name: POLICY
+              value: 'both'
+
+            # 특정 서비스만 차단
+            - name: DESTINATION_IPS
+              value: ''  # 모든 통신 차단
+
+        probe:
+          # Failover 테스트
+          - name: 'control-failover-probe'
+            type: 'httpProbe'
+            mode: 'Continuous'
+            runProperties:
+              probeTimeout: 5
+              retry: 10
+              interval: 3
+            httpProbe/inputs:
+              url: 'http://control-service:8080/api/v1/control/status'
+              method:
+                get:
+                  criteria: '=='
+                  responseCode: '200'
+
+---
+# =============================================================================
+# Packet Loss Experiment
+# =============================================================================
+
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  name: monitoring-packet-loss
+  namespace: sludge-ai
+spec:
+  engineState: 'active'
+  appinfo:
+    appns: 'sludge-ai'
+    applabel: 'app=monitoring-service'
+    appkind: 'deployment'
+  chaosServiceAccount: litmus-admin
+  experiments:
+    - name: pod-network-loss
+      spec:
+        components:
+          env:
+            # 패킷 손실률 (%)
+            - name: NETWORK_PACKET_LOSS_PERCENTAGE
+              value: '30'
+
+            # 지속 시간
+            - name: TOTAL_CHAOS_DURATION
+              value: '60'
+
+            # 대상 인터페이스
+            - name: NETWORK_INTERFACE
+              value: 'eth0'
+
+            # 대상 서비스
+            - name: DESTINATION_HOSTS
+              value: 'kafka-broker'
+
+        probe:
+          - name: 'sensor-data-integrity'
+            type: 'cmdProbe'
+            mode: 'Edge'
+            runProperties:
+              probeTimeout: 30
+              retry: 3
+            cmdProbe/inputs:
+              command: 'curl -s http://monitoring-service:8080/api/v1/monitoring/data-quality | jq ".integrity_check"'
+              comparator:
+                type: 'string'
+                criteria: '=='
+                value: 'true'
+
+---
+# =============================================================================
+# DNS Chaos
+# =============================================================================
+
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosEngine
+metadata:
+  name: dns-chaos
+  namespace: sludge-ai
+spec:
+  engineState: 'active'
+  appinfo:
+    appns: 'sludge-ai'
+    applabel: 'app=api-gateway'
+    appkind: 'deployment'
+  chaosServiceAccount: litmus-admin
+  experiments:
+    - name: pod-dns-error
+      spec:
+        components:
+          env:
+            # DNS 에러 타입
+            - name: TARGET_HOSTNAMES
+              value: 'prediction-service,control-service'
+
+            # 지속 시간
+            - name: TOTAL_CHAOS_DURATION
+              value: '30'
+
+            # 에러 타입 (random/nx-domain/timeout)
+            - name: CHAOS_TYPE
+              value: 'error'
+
+        probe:
+          - name: 'service-discovery-check'
+            type: 'k8sProbe'
+            mode: 'Continuous'
+            runProperties:
+              probeTimeout: 10
+              retry: 3
+              interval: 5
+            k8sProbe/inputs:
+              group: ''
+              version: 'v1'
+              resource: 'endpoints'
+              namespace: 'sludge-ai'
+              fieldSelector: 'metadata.name=prediction-service'
+              operation: 'present'
+
+---
+# =============================================================================
+# ChaosExperiment Definitions
+# =============================================================================
+
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosExperiment
+metadata:
+  name: pod-network-latency
+  namespace: sludge-ai
+spec:
+  definition:
+    scope: Namespaced
+    permissions:
+      - apiGroups: [""]
+        resources: ["pods"]
+        verbs: ["create", "delete", "get", "list", "patch", "update"]
+      - apiGroups: [""]
+        resources: ["events"]
+        verbs: ["create", "get", "list", "patch", "update"]
+      - apiGroups: [""]
+        resources: ["pods/exec"]
+        verbs: ["get", "list", "create"]
+      - apiGroups: ["litmuschaos.io"]
+        resources: ["chaosengines", "chaosexperiments", "chaosresults"]
+        verbs: ["create", "list", "get", "patch", "update"]
+    image: "litmuschaos/go-runner:latest"
+    imagePullPolicy: Always
+    args:
+      - -c
+      - ./experiments -name pod-network-latency
+    command:
+      - /bin/bash
+    env:
+      - name: NETWORK_LATENCY
+        value: '100'
+      - name: JITTER
+        value: '20'
+    labels:
+      name: pod-network-latency
+
+---
+apiVersion: litmuschaos.io/v1alpha1
+kind: ChaosExperiment
+metadata:
+  name: pod-network-partition
+  namespace: sludge-ai
+spec:
+  definition:
+    scope: Namespaced
+    permissions:
+      - apiGroups: [""]
+        resources: ["pods"]
+        verbs: ["create", "delete", "get", "list", "patch", "update"]
+      - apiGroups: [""]
+        resources: ["pods/exec"]
+        verbs: ["get", "list", "create"]
+      - apiGroups: ["litmuschaos.io"]
+        resources: ["chaosengines", "chaosexperiments", "chaosresults"]
+        verbs: ["create", "list", "get", "patch", "update"]
+    image: "litmuschaos/go-runner:latest"
+    imagePullPolicy: Always
+    args:
+      - -c
+      - ./experiments -name pod-network-partition
+    command:
+      - /bin/bash
+    labels:
+      name: pod-network-partition

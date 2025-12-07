@@ -1,0 +1,288 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   KAIST Sludge AI Dashboard - Global Styles
+   ============================================================ */
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --primary: 207 100% 40%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --ring: 207 100% 40%;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --primary: 207 100% 50%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --ring: 207 100% 50%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply scroll-smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  /* 스크롤바 스타일링 */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-muted rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-muted-foreground/30 rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/50;
+  }
+}
+
+@layer components {
+  /* 대시보드 카드 */
+  .dashboard-card {
+    @apply bg-card rounded-xl border shadow-sm p-6 transition-all duration-200;
+  }
+
+  .dashboard-card:hover {
+    @apply shadow-md;
+  }
+
+  /* KPI 카드 */
+  .kpi-card {
+    @apply dashboard-card flex flex-col gap-2;
+  }
+
+  .kpi-value {
+    @apply text-3xl font-bold tracking-tight;
+  }
+
+  .kpi-label {
+    @apply text-sm text-muted-foreground;
+  }
+
+  .kpi-trend {
+    @apply text-xs flex items-center gap-1;
+  }
+
+  .kpi-trend.up {
+    @apply text-success-600;
+  }
+
+  .kpi-trend.down {
+    @apply text-danger-600;
+  }
+
+  /* 상태 뱃지 */
+  .status-badge {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .status-badge.healthy {
+    @apply bg-success-50 text-success-600;
+  }
+
+  .status-badge.warning {
+    @apply bg-warning-50 text-warning-600;
+  }
+
+  .status-badge.critical {
+    @apply bg-danger-50 text-danger-600;
+  }
+
+  /* 차트 컨테이너 */
+  .chart-container {
+    @apply w-full h-[300px] relative;
+  }
+
+  .chart-container.large {
+    @apply h-[400px];
+  }
+
+  .chart-container.small {
+    @apply h-[200px];
+  }
+
+  /* 게이지 */
+  .gauge-wrapper {
+    @apply relative w-full aspect-square max-w-[200px] mx-auto;
+  }
+
+  /* 펄스 애니메이션 (실시간 표시) */
+  .pulse-indicator {
+    @apply relative;
+  }
+
+  .pulse-indicator::before {
+    content: '';
+    @apply absolute w-2 h-2 rounded-full bg-success-500 animate-pulse-slow;
+  }
+
+  /* 그리드 레이아웃 */
+  .dashboard-grid {
+    @apply grid gap-4;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+
+  .dashboard-grid.dense {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+
+  /* 사이드바 */
+  .sidebar {
+    @apply fixed left-0 top-0 h-full w-64 bg-card border-r z-40 transition-transform duration-300;
+  }
+
+  .sidebar.collapsed {
+    @apply -translate-x-full md:translate-x-0 md:w-16;
+  }
+
+  /* 헤더 */
+  .header {
+    @apply sticky top-0 z-30 bg-background/80 backdrop-blur-sm border-b;
+  }
+
+  /* 탭 스타일 */
+  .tab-list {
+    @apply flex gap-1 p-1 bg-muted rounded-lg;
+  }
+
+  .tab-trigger {
+    @apply px-4 py-2 rounded-md text-sm font-medium transition-colors;
+  }
+
+  .tab-trigger[data-state="active"] {
+    @apply bg-background shadow-sm text-foreground;
+  }
+
+  .tab-trigger[data-state="inactive"] {
+    @apply text-muted-foreground hover:text-foreground;
+  }
+}
+
+@layer utilities {
+  /* 텍스트 그라데이션 */
+  .text-gradient {
+    @apply bg-gradient-to-r from-primary-500 to-primary-700 bg-clip-text text-transparent;
+  }
+
+  /* 글래스모피즘 */
+  .glass {
+    @apply bg-white/10 backdrop-blur-lg border border-white/20;
+  }
+
+  /* 노이즈 텍스처 */
+  .noise {
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    opacity: 0.02;
+  }
+
+  /* 수분함량 색상 */
+  .moisture-low {
+    @apply text-sludge-dry;
+  }
+
+  .moisture-optimal {
+    @apply text-sludge-optimal;
+  }
+
+  .moisture-high {
+    @apply text-sludge-wet;
+  }
+
+  /* 숫자 폰트 */
+  .font-numeric {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 숨김 스크롤바 */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* 차트 툴팁 커스텀 */
+.recharts-tooltip-wrapper {
+  @apply !outline-none;
+}
+
+.recharts-default-tooltip {
+  @apply !bg-card !border !border-border !rounded-lg !shadow-lg !px-3 !py-2;
+}
+
+.recharts-tooltip-label {
+  @apply !text-foreground !font-medium !mb-1;
+}
+
+.recharts-tooltip-item {
+  @apply !text-sm;
+}
+
+/* 로딩 스피너 */
+.spinner {
+  @apply w-6 h-6 border-2 border-primary-500 border-t-transparent rounded-full animate-spin;
+}
+
+/* 실시간 연결 표시 */
+.connection-indicator {
+  @apply flex items-center gap-2 text-xs;
+}
+
+.connection-indicator .dot {
+  @apply w-2 h-2 rounded-full;
+}
+
+.connection-indicator.connected .dot {
+  @apply bg-success-500 animate-pulse;
+}
+
+.connection-indicator.disconnected .dot {
+  @apply bg-danger-500;
+}

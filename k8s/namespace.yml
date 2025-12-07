@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sludge-ai
+  labels:
+    app.kubernetes.io/name: sludge-ai
+    app.kubernetes.io/part-of: kaist-sludge-platform
